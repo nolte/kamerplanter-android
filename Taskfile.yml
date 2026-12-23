@@ -16,7 +16,20 @@ tasks:
   setup:
     desc: One-time onboarding — git hooks and the docs virtualenv
     cmds:
+      - task: setup:hooks
+      - task: setup:docs
+
+  # Split so the dev container can set up the docs toolchain in a linked git worktree,
+  # where the repository's git directory is not mounted and `pre-commit install` has
+  # nothing to install into (.devcontainer/post-create.sh).
+  setup:hooks:
+    desc: Install the pre-commit git hooks
+    cmds:
       - pre-commit install
+
+  setup:docs:
+    desc: Create the docs virtualenv
+    cmds:
       - python3 -m venv .venv
       - .venv/bin/pip install -r docs/requirements.txt
 

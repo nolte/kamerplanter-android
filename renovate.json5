@@ -217,5 +217,16 @@
       datasourceTemplate: 'github-releases',
       extractVersionTemplate: '^v(?<version>.*)$',
     },
+    {
+      customType: 'regex',
+      description: 'Age the PyPI tools the dev container installs outside a requirements file. Nothing in CI builds the container, so an unpinned install would change under every rebuild with no pull request to show for it.',
+      managerFilePatterns: ['/^\\.devcontainer/Dockerfile$/'],
+      // Anchored to `datasource=pypi` on purpose: the Task pin in the same file carries the
+      // same annotation shape and belongs to the manager above, which strips its `v` prefix.
+      matchStrings: [
+        '#\\s*renovate:\\s*datasource=pypi\\s+depName=(?<depName>\\S+)\\s*\\nARG\\s+\\w+=(?<currentValue>\\S+)',
+      ],
+      datasourceTemplate: 'pypi',
+    },
   ],
 }
