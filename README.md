@@ -1,5 +1,7 @@
 # kamerplanter-android
 
+![Kami holds a USB microscope to a leaf while the phone shows the mite and uploads the photo](.github/assets/kamerplanter-android-banner.svg)
+
 Native Android companion app for [kamerplanter](https://github.com/nolte/kamerplanter) — capture pest photos with a USB (UVC) microscope and feed them into the plant-care pipeline.
 
 [![CI](https://github.com/nolte/kamerplanter-android/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/nolte/kamerplanter-android/actions/workflows/ci.yml)
