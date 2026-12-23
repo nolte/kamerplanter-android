@@ -16,8 +16,14 @@ jobs:
   update_release_draft:
     # When `vars.PORTFOLIO_APP_ID` is unset, the reusable falls back to
     # `secrets.token` (GITHUB_TOKEN).
-    uses: nolte/gh-plumbing/.github/workflows/reusable-release-drafter.yml@d51e51ec3ec17ceea09fe9eb40ac00857b6fa1be # v2.0.0
+    # Pinned past v3.0.0 for the `from` input (nolte/gh-plumbing#637); move to
+    # the tag once a gh-plumbing release carries it.
+    uses: nolte/gh-plumbing/.github/workflows/reusable-release-drafter.yml@4dcb96bfc0731e8b3fffc5d7ed7ee5991225ccff # develop, after v3.0.0
     with:
+      # release-drafter v8 lists changes since the last published release and
+      # this repository has none yet. The root commit is the baseline until
+      # the first release; the reusable ignores the input from then on.
+      from: eda334db03198c99d6078a3526e2756a2dc06202
       app-id: ${{ vars.PORTFOLIO_APP_ID }}
     secrets:
       token: ${{ secrets.GITHUB_TOKEN }}
