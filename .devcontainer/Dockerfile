@@ -1,7 +1,8 @@
-# Toolchain for kamerplanter-android, mirroring what the `Build, lint & test` and
-# `Docs build` jobs in .github/workflows/ci.yml provide: JDK 21, Android SDK, Task,
-# Python for MkDocs, pre-commit.
-FROM mcr.microsoft.com/devcontainers/base:ubuntu-24.04
+# Toolchain for kamerplanter-android, after what the `Build, lint & test` and `Docs build`
+# jobs in .github/workflows/ci.yml provide: JDK 21, Android SDK, Task, Python for MkDocs,
+# pre-commit. Not an exact mirror: the JDK is Ubuntu's OpenJDK 21 rather than Temurin, and
+# Python is Ubuntu's 3.12 where the docs job runs 3.13.
+FROM mcr.microsoft.com/devcontainers/base:ubuntu-24.04@sha256:d94c97dd9cacf183d0a6fd12a8e87b526e9e928307674ae9c94139139c0c6eae
 
 # The lib* packages are the shared libraries the headless Android Emulator links against;
 # the Gradle Managed Devices (`pixel7aApi36…AndroidTest`) fail to boot without them.
@@ -22,9 +23,24 @@ ENV JAVA_HOME=/opt/jdk
 # renovate.json5 keeps both in step.
 # renovate: datasource=github-releases depName=go-task/task
 ARG TASK_VERSION=3.52.0
-RUN curl -fsSL https://taskfile.dev/install.sh | sh -s -- -d -b /usr/local/bin "v${TASK_VERSION}"
+# The release archive, checked against the checksum file of the same release — the trust
+# CI's setup-task step places in a go-task release, without a mutable installer script in
+# between. Every step is its own command, so a failed download fails the build here
+# instead of leaving an image without `task`.
+RUN arch="$(dpkg --print-architecture)" \
+    && tmp="$(mktemp -d)" && cd "$tmp" \
+    && base="https://github.com/go-task/task/releases/download/v${TASK_VERSION}" \
+    && curl -fsSLO "${base}/task_linux_${arch}.tar.gz" \
+    && curl -fsSLO "${base}/task_checksums.txt" \
+    && grep " task_linux_${arch}.tar.gz\$" task_checksums.txt > expected.txt \
+    && sha256sum -c expected.txt \
+    && tar -xzf "task_linux_${arch}.tar.gz" -C /usr/local/bin task \
+    && cd / && rm -rf "$tmp" \
+    && task --version
 
-RUN PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install pre-commit
+# renovate: datasource=pypi depName=pre-commit
+ARG PRE_COMMIT_VERSION=4.7.0
+RUN PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install "pre-commit==${PRE_COMMIT_VERSION}"
 
 ENV ANDROID_HOME=/opt/android-sdk
 ENV PATH=${PATH}:${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/emulator
@@ -38,8 +54,10 @@ ARG CMDLINE_TOOLS_SHA256=7ec965280a073311c339e571cd5de778b9975026cfcbe79f2b1cdcb
 ARG ANDROID_PLATFORM=android-37.0
 ARG ANDROID_BUILD_TOOLS=37.0.0
 
-# Owned by the dev user on purpose: AGP installs missing SDK packages on demand, and the
-# managed devices download the emulator and their system image into this directory.
+# Writable for the dev user on purpose: AGP installs missing SDK packages on demand, and
+# the managed devices download the emulator and their system image into this directory.
+# Writable for everyone rather than only owned by `vscode`, because VS Code renumbers that
+# user to the host's UID on Linux and re-owns nothing outside its home directory.
 RUN install -d -o vscode -g vscode "${ANDROID_HOME}" /home/vscode/.gradle /home/vscode/.android
 USER vscode
 RUN curl -fsSL -o /tmp/cmdline-tools.zip \
@@ -49,4 +67,5 @@ RUN curl -fsSL -o /tmp/cmdline-tools.zip \
     && mv "${ANDROID_HOME}/cmdline-tools/cmdline-tools" "${ANDROID_HOME}/cmdline-tools/latest" \
     && rm /tmp/cmdline-tools.zip \
     && yes | sdkmanager --licenses > /dev/null \
-    && sdkmanager "platform-tools" "platforms;${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}"
+    && sdkmanager "platform-tools" "platforms;${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" \
+    && chmod -R a+rwX "${ANDROID_HOME}"

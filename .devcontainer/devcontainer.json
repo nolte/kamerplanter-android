@@ -8,7 +8,9 @@
     // Linux hosts only — remove this line where /dev/kvm does not exist.
     "--device=/dev/kvm",
     // Lets adb open USB devices (major 189) that are plugged in after the container
-    // started, without running the container privileged.
+    // started, without running the container privileged. Together with the /dev/bus/usb
+    // mount below this exposes every USB device of the host to the container, not only
+    // the phone — see README.md in this directory.
     "--device-cgroup-rule=c 189:* rmw"
   ],
 
@@ -19,8 +21,9 @@
     "source=kamerplanter-android-gradle,target=/home/vscode/.gradle,type=volume",
     "source=kamerplanter-android-android,target=/home/vscode/.android,type=volume",
     // The docs virtualenv holds absolute interpreter paths, so the container gets its
-    // own instead of sharing (and breaking) the host's .venv.
-    "source=kamerplanter-android-venv,target=${containerWorkspaceFolder}/.venv,type=volume"
+    // own instead of sharing (and breaking) the host's .venv — and one per checkout,
+    // because the workspace path inside the container differs between worktrees.
+    "source=kamerplanter-android-venv-${devcontainerId},target=${containerWorkspaceFolder}/.venv,type=volume"
   ],
 
   // Runs on the host. Without it Docker creates the .venv mount point itself, owned by
