@@ -18,7 +18,7 @@ task check    # aggregated quality gate
 task assemble # release APK
 ```
 
-Building requires a JDK 21 and the Android SDK (`local.properties` → `sdk.dir`). Releases ship as signed APKs via GitHub Releases.
+Building requires a JDK 21 and the Android SDK (`local.properties` → `sdk.dir`) — or open the repository in the VS Code dev container (`.devcontainer/`), which ships both and runs `task setup` on first start. Releases ship as signed APKs via GitHub Releases.
 
 ## Structure
 
