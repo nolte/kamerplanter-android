@@ -14,7 +14,7 @@ env:
   # the shape of the setup-task step, so reordering `with:` keys cannot silently kill
   # the update stream and leave the pin drifting while CI stays green.
   # renovate: datasource=github-releases depName=go-task/task
-  TASK_VERSION: 3.52.0
+  TASK_VERSION: 3.55.0
 
 concurrency:
   group: ci-${{ github.ref }}

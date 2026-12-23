@@ -22,7 +22,7 @@ ENV JAVA_HOME=/opt/jdk
 # Same pin as TASK_VERSION in .github/workflows/ci.yml; the custom manager in
 # renovate.json5 keeps both in step.
 # renovate: datasource=github-releases depName=go-task/task
-ARG TASK_VERSION=3.52.0
+ARG TASK_VERSION=3.55.0
 # The release archive, checked against the checksum file of the same release — the trust
 # CI's setup-task step places in a go-task release, without a mutable installer script in
 # between. Every step is its own command, so a failed download fails the build here
