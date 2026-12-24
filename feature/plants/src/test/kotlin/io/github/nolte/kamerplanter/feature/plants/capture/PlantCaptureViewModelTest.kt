@@ -159,8 +159,8 @@ class PlantCaptureViewModelTest {
 
         model.searchSpecies("Monstera d")
         assertNull(model.form().inputs.speciesKey)
-        // No species any more, so the proposal falls back to the web UI's placeholder prefix.
-        assertEquals("PLANT-0902-FLS", model.form().inputs.instanceId)
+        // Searching again does not touch the identifier; only the next pick does.
+        assertEquals("MONST-0902-FLS", model.form().inputs.instanceId)
     }
 
     // --- the identifier (R19–R21) -------------------------------------------------------------
@@ -185,14 +185,23 @@ class PlantCaptureViewModelTest {
     /** Found on the device: the instance's keys are numbers, so nothing may be derived from them. */
     @Test
     fun `a numeric species key still yields a proposal, from the scientific name`() {
-        val numeric = SpeciesEntry("8271634", "Monstera adansonii", listOf("Monkey Mask"))
-        capture.catalogue = Fetched.Loaded(listOf(numeric))
+        capture.catalogue = Fetched.Loaded(listOf(NUMERIC_MONSTERA))
         val model = viewModel()
         model.form()
 
-        model.chooseSpecies(numeric)
+        model.chooseSpecies(NUMERIC_MONSTERA)
 
         assertEquals("MONST-0902-FLS", model.form().inputs.instanceId)
+    }
+
+    /** R21 is best-effort, and the form says when the effort could not be made. */
+    @Test
+    fun `identifiers that cannot be loaded are a notice, and the proposal is unchecked`() {
+        capture.taken = Fetched.Failed("down")
+        val form = form()
+
+        assertEquals(R.string.plants_add_taken_failed, form.notice)
+        assertEquals("PLANT-0902-FLS", form.inputs.instanceId)
     }
 
     @Test
@@ -589,9 +598,10 @@ class PlantCaptureViewModelTest {
         assertTrue(capture.created.isEmpty())
     }
 
+    /** The instance's shape: a numeric key the loaded snapshot does not yet carry. */
     @Test
     fun `a candidate matched to a record the loaded catalogue lacks is carried in by its key`() {
-        val stale = MONSTERA_GUESS.copy(scientificName = "Ficus elastica", matchedSpeciesKey = "sp-new")
+        val stale = MONSTERA_GUESS.copy(scientificName = "Ficus elastica", matchedSpeciesKey = "9913377")
         capture.identifyOutcome = answer(isPlant = true, suggestions = listOf(stale))
         val model = previewing()
         model.sendForIdentification()
@@ -600,8 +610,10 @@ class PlantCaptureViewModelTest {
         model.chooseSuggestion(stale)
 
         val form = model.form()
-        assertEquals("sp-new", form.inputs.speciesKey)
+        assertEquals("9913377", form.inputs.speciesKey)
         assertEquals("Ficus elastica", form.species?.scientificName)
+        // The prefix names what the field shows, whatever the catalogue snapshot knew.
+        assertEquals("FICUS-0902-FLS", form.inputs.instanceId)
     }
 
     @Test
@@ -858,6 +870,9 @@ class PlantCaptureViewModelTest {
 
     private companion object {
         val MONSTERA = SpeciesEntry("sp-monstera", "Monstera deliciosa", listOf("Swiss cheese plant"))
+
+        /** The shape the instance actually emits: keys are plain numbers. */
+        val NUMERIC_MONSTERA = SpeciesEntry("8271634", "Monstera adansonii", listOf("Monkey Mask"))
         val FICUS = SpeciesEntry("sp-ficus", "Ficus lyrata", listOf("Fiddle-leaf fig"))
         val CATALOGUE = listOf(MONSTERA, FICUS)
         val TERMS = ConsentTerms(

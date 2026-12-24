@@ -116,7 +116,8 @@ class PlantCaptureViewModel(
         // Sites and the identifiers are conveniences: a form without them still creates a
         // plant, so their failure is a notice on the form rather than the form's absence.
         val loadedSites = (sites.await() as? Fetched.Loaded)?.value
-        val takenIds = (taken.await() as? Fetched.Loaded)?.value.orEmpty()
+        val loadedTaken = (taken.await() as? Fetched.Loaded)?.value
+        val takenIds = loadedTaken.orEmpty()
         val date = today()
         PlantCaptureState.Form(
             // Proposed from the start, `PLANT-` until a species names it — as the web UI does.
@@ -125,7 +126,13 @@ class PlantCaptureViewModel(
             sites = loadedSites.orEmpty(),
             locations = null,
             takenIds = takenIds,
-            notice = if (loadedSites == null) R.string.plants_add_sites_failed else null,
+            // Said, not assumed away: without the list, the proposal is checked against nothing
+            // (R21), and the field would otherwise read as if the instance had vouched for it.
+            notice = when {
+                loadedSites == null -> R.string.plants_add_sites_failed
+                loadedTaken == null -> R.string.plants_add_taken_failed
+                else -> null
+            },
             identification = readiness.await(),
         )
     }
@@ -489,20 +496,23 @@ class PlantCaptureViewModel(
     private inline fun updateInputs(change: FormInputs.() -> FormInputs) = updateForm { withInputs(change) }
 
     /**
-     * Applies an edit and re-derives the identifier proposal when the species changed (R19) —
+     * Applies an edit and re-derives the identifier proposal when a species was chosen (R19) —
      * unless the user has taken the field over, in which case what they typed stands. Other
-     * edits leave the identifier alone: a fresh suffix on every keystroke would be a field
-     * that never holds still.
+     * edits leave the identifier alone, and so does clearing the species to search again: a
+     * field that flipped to `PLANT-` on the first keystroke of a correction, and to a third
+     * suffix on the re-pick, would never hold still. The web UI goes one step further and never
+     * re-derives over a species-derived identifier at all; re-deriving on a new pick is kept
+     * here because a `MONST-` identifier on a Ficus is the wrong kind of stable.
      */
     private inline fun PlantCaptureState.Form.withInputs(change: FormInputs.() -> FormInputs): PlantCaptureState.Form {
         val edited = inputs.change()
         val next = copy(inputs = edited, errors = emptySet())
         val speciesChanged = edited.speciesKey != inputs.speciesKey || edited.pendingSpecies != inputs.pendingSpecies
-        if (edited.instanceIdEdited || !speciesChanged) return next
-        // The prefix comes from the scientific name, as in the web UI: the instance's keys
-        // are numbers, and a species still to be created has no key at all.
-        val speciesName = next.species?.scientificName ?: edited.pendingSpecies?.scientificName
-        return next.copy(inputs = edited.copy(instanceId = proposal(speciesName, today(), takenIds)))
+        if (edited.instanceIdEdited || !speciesChanged || !edited.hasSpecies) return next
+        // The prefix comes from the scientific name the field shows — the same text on both
+        // routes, whichever record it came from — as in the web UI: the instance's keys are
+        // numbers, and a species still to be created has no key at all.
+        return next.copy(inputs = edited.copy(instanceId = proposal(edited.speciesQuery, today(), takenIds)))
     }
 
     private fun proposal(speciesName: String?, date: LocalDate, taken: Set<String>): String =

@@ -9,8 +9,9 @@ import java.time.LocalDate
  * The same rule the web UI's `idGenerator.ts` applies when it creates a single plant, so a
  * plant added from the phone sits beside one added from the browser without looking like it
  * came from somewhere else: `{PREFIX}-{MMDD}-{SUFFIX}`, where the prefix is the first five
- * letters or digits of the species' scientific name — diacritics folded, everything else
- * dropped, upper-cased — or `PLANT` while no species is chosen; the date is today's month and
+ * letters or digits of the species' scientific name — combining accents folded, everything
+ * else dropped (ligatures such as `Æ` included, as the web UI drops them), upper-cased — or
+ * `PLANT` while no species is chosen; the date is today's month and
  * day; and the suffix is the clock in milliseconds modulo 36³, in three base-36 characters.
  * `MONST-0713-WG7`, `AGLAO-0617-RB5`. The location plays no part, there or here.
  *
