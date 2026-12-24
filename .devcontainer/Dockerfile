@@ -50,8 +50,8 @@ ENV PATH=${PATH}:${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platfo
 ARG CMDLINE_TOOLS_BUILD=13114758
 ARG CMDLINE_TOOLS_SHA256=7ec965280a073311c339e571cd5de778b9975026cfcbe79f2b1cdcb1e15317ee
 # Platform and build-tools follow compileSdk in the modules' build.gradle.kts. The
-# platform package carries a minor version (`android-37.0`, not `android-37`).
-ARG ANDROID_PLATFORM=android-37.0
+# platform package carries a minor version (`android-37.1`, not `android-37`).
+ARG ANDROID_PLATFORM=android-37.1
 ARG ANDROID_BUILD_TOOLS=37.0.0
 
 # Writable for the dev user on purpose: AGP installs missing SDK packages on demand, and
