@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.nolte.kamerplanter.core.camera.CapturedImage
 import io.github.nolte.kamerplanter.core.network.ConsentTerms
@@ -113,6 +114,20 @@ class PlantCaptureFormTest {
         composeRule.onNode(hasText(resources.getString(R.string.plants_add_location))).assertIsEnabled()
         composeRule.onAllNodesWithText(resources.getString(R.string.plants_add_location_needs_site))
             .assertCountEquals(0)
+    }
+
+    /**
+     * The dropdown itself has to open: Material 3 moved `ExposedDropdownMenu` and its anchor
+     * type between releases, and a field that renders but offers nothing on a tap compiles
+     * and passes every test that only looks at the closed field.
+     */
+    @Test
+    fun tappingTheLocationFieldOffersTheSitesLocations() {
+        show(form(inputs = FormInputs(siteKey = "site-1"), locations = listOf(Location("loc-1", "Left rail"))))
+
+        composeRule.onNode(hasText(resources.getString(R.string.plants_add_location))).performClick()
+
+        composeRule.onNodeWithText("Left rail").assertIsDisplayed()
     }
 
     /** F-12 acceptance-7: an empty catalogue is said, not shown as a search that never matches. */
