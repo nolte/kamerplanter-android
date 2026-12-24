@@ -1,5 +1,7 @@
 # kamerplanter-android
 
+![Kami holds a USB microscope to a leaf while the phone shows the mite and uploads the photo](.github/assets/kamerplanter-android-banner.svg)
+
 Native Android companion app for [kamerplanter](https://github.com/nolte/kamerplanter) — capture pest photos with a USB (UVC) microscope and feed them into the plant-care pipeline.
 
 [![CI](https://github.com/nolte/kamerplanter-android/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/nolte/kamerplanter-android/actions/workflows/ci.yml)
@@ -18,7 +20,7 @@ task check    # aggregated quality gate
 task assemble # release APK
 ```
 
-Building requires a JDK 21 and the Android SDK (`local.properties` → `sdk.dir`). Releases ship as signed APKs via GitHub Releases.
+Building requires a JDK 21 and the Android SDK (`local.properties` → `sdk.dir`) — or open the repository in the VS Code dev container (`.devcontainer/`), which ships both and runs `task setup` on first start; it needs a Linux host with KVM ([details](.devcontainer/README.md)). Releases ship as signed APKs via GitHub Releases.
 
 ## Structure
 

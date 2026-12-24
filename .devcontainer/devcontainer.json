@@ -1,0 +1,59 @@
+{
+  "name": "kamerplanter-android",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "vscode",
+
+  "runArgs": [
+    // Hardware acceleration for the Gradle Managed Devices (instrumented tests).
+    // Linux hosts only — remove this line where /dev/kvm does not exist.
+    "--device=/dev/kvm",
+    // Lets adb open USB devices (major 189) that are plugged in after the container
+    // started, without running the container privileged. Together with the /dev/bus/usb
+    // mount below this exposes every USB device of the host to the container, not only
+    // the phone — see README.md in this directory.
+    "--device-cgroup-rule=c 189:* rmw"
+  ],
+
+  "mounts": [
+    "source=/dev/bus/usb,target=/dev/bus/usb,type=bind",
+    // Caches that should survive a container rebuild. ~/.android holds the adb key
+    // (so the phone does not ask to authorise again) and the managed-device AVDs.
+    "source=kamerplanter-android-gradle,target=/home/vscode/.gradle,type=volume",
+    "source=kamerplanter-android-android,target=/home/vscode/.android,type=volume",
+    // The docs virtualenv holds absolute interpreter paths, so the container gets its
+    // own instead of sharing (and breaking) the host's .venv — and one per checkout,
+    // because the workspace path inside the container differs between worktrees.
+    "source=kamerplanter-android-venv-${devcontainerId},target=${containerWorkspaceFolder}/.venv,type=volume"
+  ],
+
+  // Runs on the host. Without it Docker creates the .venv mount point itself, owned by
+  // root, and a later `task setup` on the host can no longer write into it.
+  "initializeCommand": "mkdir -p .venv",
+  "postCreateCommand": ".devcontainer/post-create.sh",
+  "postStartCommand": ".devcontainer/post-start.sh",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "fwcd.kotlin",
+        "vscjava.vscode-gradle",
+        "task.vscode-task",
+        "redhat.vscode-xml",
+        "redhat.vscode-yaml",
+        "tamasfe.even-better-toml"
+      ],
+      "settings": {
+        "files.watcherExclude": {
+          "**/build/**": true,
+          "**/.gradle/**": true,
+          "**/.kotlin/**": true,
+          "**/.venv/**": true
+        },
+        "search.exclude": {
+          "**/build": true,
+          "core/network/src/generated": true
+        }
+      }
+    }
+  }
+}

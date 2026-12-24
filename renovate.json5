@@ -2,7 +2,7 @@
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   // Portfolio-wide baseline, pinned to a gh-plumbing release tag so the
   // shared Renovate behaviour never drifts silently underneath this repo.
-  extends: ['github>nolte/gh-plumbing//renovate-configs/common#v2.0.0'],
+  extends: ['github>nolte/gh-plumbing//renovate-configs/common#v2.4.0'],
 
   // Let a release settle before it is offered. Renovate's vulnerabilityAlerts path
   // overrides this to zero, so a known-vulnerable dependency is still offered at once.
@@ -191,7 +191,10 @@
     {
       customType: 'regex',
       description: 'Age the Task binary version pinned in the workflows. The github-actions manager updates the setup-task digest but never looks at the Task release it installs, so without this manager the pin drifts silently while CI keeps reporting green.',
-      managerFilePatterns: ['/^\\.github/workflows/.+\\.ya?ml$/'],
+      managerFilePatterns: ['/^\\.github/workflows/.+\\.ya?ml$/', '/^\\.devcontainer/Dockerfile$/'],
+      // The devcontainer's Dockerfile pins the same binary as an annotated `ARG`; the first
+      // pattern accepts both spellings so the two pins move in one pull request.
+      //
       // Two shapes, because the workflows hold two. The annotated `env:` in ci.yml is the
       // single source for that file; any other workflow that pins Task inline is matched by
       // the second pattern.
@@ -204,7 +207,7 @@
       // hassfest managers there match the `uses:` line itself. This is a repo-local choice.)
       matchStringsStrategy: 'any',
       matchStrings: [
-        '#\\s*renovate:\\s*datasource=github-releases\\s+depName=go-task/task\\s*\\n\\s*TASK_VERSION:\\s*[\'"]?(?<currentValue>[^\'"\\s]+)',
+        '#\\s*renovate:\\s*datasource=github-releases\\s+depName=go-task/task\\s*\\n\\s*(?:ARG\\s+)?TASK_VERSION[:=]\\s*[\'"]?(?<currentValue>[^\'"\\s]+)',
         // A literal version in a setup-task step, whatever order its inputs are in. The
         // leading `[^$]` keeps it off `${{ env.TASK_VERSION }}`, which is a reference to the
         // annotated pin above and not a version at all.
@@ -213,6 +216,17 @@
       depNameTemplate: 'go-task/task',
       datasourceTemplate: 'github-releases',
       extractVersionTemplate: '^v(?<version>.*)$',
+    },
+    {
+      customType: 'regex',
+      description: 'Age the PyPI tools the dev container installs outside a requirements file. Nothing in CI builds the container, so an unpinned install would change under every rebuild with no pull request to show for it.',
+      managerFilePatterns: ['/^\\.devcontainer/Dockerfile$/'],
+      // Anchored to `datasource=pypi` on purpose: the Task pin in the same file carries the
+      // same annotation shape and belongs to the manager above, which strips its `v` prefix.
+      matchStrings: [
+        '#\\s*renovate:\\s*datasource=pypi\\s+depName=(?<depName>\\S+)\\s*\\nARG\\s+\\w+=(?<currentValue>\\S+)',
+      ],
+      datasourceTemplate: 'pypi',
     },
   ],
 }
