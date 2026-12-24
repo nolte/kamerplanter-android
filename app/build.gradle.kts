@@ -80,6 +80,20 @@ android {
     }
 }
 
+// Hilt's aggregating javac step reads Kotlin class metadata through kotlin-metadata-jvm,
+// and that library refuses metadata newer than the release after its own. Dagger pins the
+// version it was built with, so a Kotlin bump outruns it until the next Dagger release
+// (2.61 still stops at metadata 2.4). Following the compiler here keeps the two in step;
+// drop this block once a Dagger release reads the current Kotlin's metadata on its own.
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-metadata-jvm") {
+            useVersion(libs.versions.kotlin.get())
+            because("Hilt's annotation processor must read metadata written by this Kotlin")
+        }
+    }
+}
+
 dependencies {
     implementation(project(":core:network"))
     implementation(project(":feature:microscope"))
