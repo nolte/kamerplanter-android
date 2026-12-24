@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -18,6 +26,7 @@ package io.github.nolte.kamerplanter.core.network.generated.models
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+
 
 /**
  * Which level of the REQ-005 fallback chain answered a snapshot reading.  Not the same thing as the reading's ``source`` (REQ-005 §2 provenance: ``ha_auto``, ``mqtt_auto``, ``manual``, …). ``source`` says *how* the value was produced, ``origin`` says *how close to the plant* it was measured — a ``manual`` entry on the location's own sensor is better evidence for this plant than an ``ha_auto`` reading from a sensor at the far end of the site. Both are needed to read the record honestly, so both are stored.  There is deliberately no ``slot`` level: :class:`~app.domain.models.sensor.Sensor` attaches to a tank, a site or a location — never to a slot — so the chain starts at the location even though a plant may name a ``slot_key``.
@@ -56,10 +65,11 @@ enum class DiaryEnvironmentOrigin(val value: kotlin.String) {
          */
         fun decode(data: kotlin.Any?): DiaryEnvironmentOrigin? = data?.let {
           val normalizedData = "$it".lowercase()
-          values().firstOrNull { value ->
+          entries.firstOrNull { value ->
             it == value || normalizedData == "$value".lowercase()
           }
         }
     }
 }
+
 

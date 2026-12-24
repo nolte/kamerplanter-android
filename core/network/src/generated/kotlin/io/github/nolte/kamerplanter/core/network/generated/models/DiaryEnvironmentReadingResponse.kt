@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -20,17 +28,21 @@ import io.github.nolte.kamerplanter.core.network.generated.models.DiaryEnvironme
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /**
  * REQ-013 §2.3a — one machine-read value of the entry's environment snapshot.  Read-only in every direction: it appears in responses and in nothing a client may send. See :class:`~app.domain.models.plant_diary_entry.DiaryEnvironmentReading` for why this is a list of provenance-carrying records instead of more keys in ``measurements``.
  *
- * @param measuredAt 
- * @param metricType 
- * @param origin 
- * @param sensorKey 
- * @param source 
- * @param unit 
- * @param `value` 
+ * @param measuredAt
+ * @param metricType
+ * @param origin
+ * @param sensorKey
+ * @param source
+ * @param unit
+ * @param `value`
  */
 @Serializable
 

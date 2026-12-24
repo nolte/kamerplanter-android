@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -23,18 +31,18 @@ import kotlinx.serialization.Contextual
 /**
  * A tenant's active plant instance currently in a given phase definition (FIX-01 List 1).  ``days_in_phase`` is intentionally NOT part of the payload: the frontend derives it from ``current_phase_started_at`` so the elapsed count stays live without re-fetching.
  *
- * @param instanceId 
- * @param key 
- * @param speciesKey 
- * @param currentPhaseKey 
- * @param currentPhaseStartedAt 
- * @param locationKey 
- * @param locationName 
- * @param plantName 
- * @param slotKey 
- * @param slotLabel 
- * @param speciesCommonNames 
- * @param speciesScientificName 
+ * @param instanceId
+ * @param key
+ * @param speciesKey
+ * @param currentPhaseKey
+ * @param currentPhaseStartedAt
+ * @param locationKey
+ * @param locationName
+ * @param plantName
+ * @param slotKey
+ * @param slotLabel
+ * @param speciesCommonNames
+ * @param speciesScientificName
  */
 @Serializable
 

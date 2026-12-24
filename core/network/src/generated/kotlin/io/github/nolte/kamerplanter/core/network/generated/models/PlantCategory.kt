@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -19,9 +27,8 @@ package io.github.nolte.kamerplanter.core.network.generated.models
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+
 /**
- * 
- *
  * Values: indoor_houseplant,outdoor_ornamental,outdoor_vegetable,balcony_plant,succulent_cactus,tropical_foliage,orchid,herb,bulb_tuber
  */
 @Serializable
@@ -74,10 +81,11 @@ enum class PlantCategory(val value: kotlin.String) {
          */
         fun decode(data: kotlin.Any?): PlantCategory? = data?.let {
           val normalizedData = "$it".lowercase()
-          values().firstOrNull { value ->
+          entries.firstOrNull { value ->
             it == value || normalizedData == "$value".lowercase()
           }
         }
     }
 }
+
 

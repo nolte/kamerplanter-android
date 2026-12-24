@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -25,7 +33,7 @@ import kotlinx.serialization.Contextual
  *
  * @param available Whether the adapter is usable here right now.
  * @param `external` Whether choosing it sends the photo to a third party.
- * @param key 
+ * @param key
  * @param requiresConsent Whether triggering it needs the third-party-transfer consent.
  */
 @Serializable

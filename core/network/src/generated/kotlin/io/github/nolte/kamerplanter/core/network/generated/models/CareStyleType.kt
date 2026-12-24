@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -19,9 +27,8 @@ package io.github.nolte.kamerplanter.core.network.generated.models
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+
 /**
- * 
- *
  * Values: tropical,succulent,orchid,calathea,herb_tropical,mediterranean,fern,cactus,outdoor_annual_veg,outdoor_annual_ornamental,outdoor_perennial,fruit_tree,berry_shrub,rose,frost_tender_tuber,frost_tender_container,winter_vegetable,spring_bulb,custom
  */
 @Serializable
@@ -104,10 +111,11 @@ enum class CareStyleType(val value: kotlin.String) {
          */
         fun decode(data: kotlin.Any?): CareStyleType? = data?.let {
           val normalizedData = "$it".lowercase()
-          values().firstOrNull { value ->
+          entries.firstOrNull { value ->
             it == value || normalizedData == "$value".lowercase()
           }
         }
     }
 }
+
 

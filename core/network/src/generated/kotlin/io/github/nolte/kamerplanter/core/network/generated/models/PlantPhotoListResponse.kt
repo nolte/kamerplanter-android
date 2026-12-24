@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -24,9 +32,9 @@ import kotlinx.serialization.Contextual
 /**
  * The plant-instance gallery: ordered photos plus the resolved cover id.
  *
- * @param photos 
- * @param plantInstanceKey 
- * @param coverPhotoRef 
+ * @param photos
+ * @param plantInstanceKey
+ * @param coverPhotoRef Resolved cover attachment id (explicit cover or first photo).
  */
 @Serializable
 
@@ -38,6 +46,7 @@ data class PlantPhotoListResponse (
     @SerialName(value = "plant_instance_key")
     val plantInstanceKey: kotlin.String,
 
+    /* Resolved cover attachment id (explicit cover or first photo). */
     @SerialName(value = "cover_photo_ref")
     val coverPhotoRef: kotlin.String? = null
 

@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -18,6 +26,7 @@ package io.github.nolte.kamerplanter.core.network.generated.models
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+
 
 /**
  * Axis 1 of the REQ-049 role model: the domain role, exactly one per membership.  Ranked — ``LEAD`` includes ``GROWER`` includes ``VIEWER``. The boundary between grower and lead runs along *irreversibility*: a grower corrects a mistake by overwriting a value, a lead can destroy history. Deleting is therefore lead-only (REQ-049 §2.3).  ``admin`` was retired here in favour of ``lead`` plus the administrative scopes on axis 2 (:class:`AdminScope`). It had come to mean two unrelated things — \"may delete domain records\" and \"administers the tenant\" — and in roughly 30 of 45 permission-table rows it was only ever the former. Migration ``v0032`` maps every stored ``admin`` to ``lead`` + both scopes, which is exactly the set of rights the old value conveyed.
@@ -56,10 +65,11 @@ enum class TenantRole(val value: kotlin.String) {
          */
         fun decode(data: kotlin.Any?): TenantRole? = data?.let {
           val normalizedData = "$it".lowercase()
-          values().firstOrNull { value ->
+          entries.firstOrNull { value ->
             it == value || normalizedData == "$value".lowercase()
           }
         }
     }
 }
+
 

@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -22,24 +30,26 @@ import io.github.nolte.kamerplanter.core.network.generated.models.Orientation
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /**
- * 
- *
- * @param areaM2 
- * @param name 
- * @param siteKey 
- * @param dimensions 
- * @param frostExposed 
- * @param irrigationSystem 
- * @param lightType 
- * @param lightsOff 
- * @param lightsOn 
- * @param locationTypeKey 
- * @param orientation 
- * @param parentLocationKey 
- * @param tankKey 
- * @param useDynamicSunrise 
+ * @param areaM2
+ * @param name
+ * @param siteKey
+ * @param dimensions
+ * @param frostExposed
+ * @param irrigationSystem
+ * @param lightType
+ * @param lightsOff
+ * @param lightsOn
+ * @param locationTypeKey
+ * @param orientation
+ * @param parentLocationKey
+ * @param tankKey
+ * @param useDynamicSunrise
  */
 @Serializable
 
@@ -55,7 +65,7 @@ data class LocationCreate (
     val siteKey: kotlin.String,
 
     @SerialName(value = "dimensions")
-    val dimensions: kotlin.collections.List<@Contextual kotlinx.serialization.json.JsonElement>? = null,
+    val dimensions: kotlin.collections.List<@Contextual kotlinx.serialization.json.JsonElement?>? = null,
 
     @SerialName(value = "frost_exposed")
     val frostExposed: kotlin.Boolean? = null,
