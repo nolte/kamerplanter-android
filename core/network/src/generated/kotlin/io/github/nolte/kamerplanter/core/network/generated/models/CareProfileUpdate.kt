@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -21,29 +29,31 @@ import io.github.nolte.kamerplanter.core.network.generated.models.WateringMethod
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /**
- * 
- *
- * @param adaptiveLearningEnabled 
- * @param autoCreateFertilizingTask 
- * @param autoCreatePestCheckTask 
- * @param autoCreateRepottingTask 
- * @param autoCreateWateringTask 
- * @param careStyle 
- * @param fertilizingActiveMonths 
- * @param fertilizingIntervalDays 
- * @param humidityCheckEnabled 
- * @param humidityCheckIntervalDays 
- * @param locationCheckEnabled 
- * @param locationCheckMonths 
- * @param notes 
- * @param pestCheckIntervalDays 
- * @param repottingIntervalMonths 
- * @param waterQualityHint 
- * @param wateringIntervalDays 
- * @param wateringMethod 
- * @param winterWateringMultiplier 
+ * @param adaptiveLearningEnabled
+ * @param autoCreateFertilizingTask
+ * @param autoCreatePestCheckTask
+ * @param autoCreateRepottingTask
+ * @param autoCreateWateringTask
+ * @param careStyle
+ * @param fertilizingActiveMonths
+ * @param fertilizingIntervalDays
+ * @param humidityCheckEnabled
+ * @param humidityCheckIntervalDays
+ * @param locationCheckEnabled
+ * @param locationCheckMonths
+ * @param notes
+ * @param pestCheckIntervalDays
+ * @param repottingIntervalMonths
+ * @param waterQualityHint
+ * @param wateringIntervalDays
+ * @param wateringMethod
+ * @param winterWateringMultiplier
  */
 @Serializable
 

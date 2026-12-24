@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -24,9 +32,9 @@ import kotlinx.serialization.Contextual
 /**
  * Resolved service-account context for an MCP/M2M client (§4.3, §4.4).  ``tenants`` carries every tenant the key may act in. A service account is usually bound to exactly one (via the key's ``tenant_scope``), but the field is a list because the acting tenant is chosen per tool call, not per key.
  *
- * @param displayName 
- * @param serviceAccountKey 
- * @param tenants 
+ * @param displayName
+ * @param serviceAccountKey
+ * @param tenants
  */
 @Serializable
 

@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -21,21 +29,23 @@ import io.github.nolte.kamerplanter.core.network.generated.models.SiteWaterConfi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /**
- * 
- *
- * @param name 
- * @param climateZone 
- * @param eisheiligeDate 
- * @param firstFrostDateAvg 
- * @param gpsCoordinates 
- * @param hardinessZone 
- * @param lastFrostDateAvg 
- * @param timezone 
- * @param totalAreaM2 
- * @param type 
- * @param waterConfig 
+ * @param name
+ * @param climateZone
+ * @param eisheiligeDate
+ * @param firstFrostDateAvg
+ * @param gpsCoordinates
+ * @param hardinessZone
+ * @param lastFrostDateAvg
+ * @param timezone
+ * @param totalAreaM2
+ * @param type
+ * @param waterConfig
  */
 @Serializable
 
@@ -54,7 +64,7 @@ data class SiteCreate (
     val firstFrostDateAvg: java.time.LocalDate? = null,
 
     @SerialName(value = "gps_coordinates")
-    val gpsCoordinates: kotlin.collections.List<@Contextual kotlinx.serialization.json.JsonElement>? = null,
+    val gpsCoordinates: kotlin.collections.List<@Contextual kotlinx.serialization.json.JsonElement?>? = null,
 
     @SerialName(value = "hardiness_zone")
     val hardinessZone: kotlin.String? = null,

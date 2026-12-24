@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -23,9 +31,9 @@ import kotlinx.serialization.Contextual
 /**
  * A single finding of an AI analysis of a diary entry (REQ-050 §5).  The bounds are the contract an external agent has to satisfy (REQ-050 §4.5) — they are deliberately spelled out in both places, because a recipe written against §4 alone would otherwise run blind into ``validation.error``.
  *
- * @param confidence 
- * @param label 
- * @param rationale 
+ * @param confidence
+ * @param label
+ * @param rationale
  */
 @Serializable
 

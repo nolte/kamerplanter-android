@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -26,15 +34,15 @@ import kotlinx.serialization.Contextual
 /**
  * Survival-rate / failure-cause analytics for the tenant (REQ-003 G1).
  *
- * @param active 
- * @param died 
- * @param survivalRate 
- * @param survived 
- * @param terminated 
- * @param total 
- * @param byTerminationCause 
- * @param byTerminationType 
- * @param lossByPhase 
+ * @param active
+ * @param died
+ * @param survivalRate
+ * @param survived
+ * @param terminated
+ * @param total
+ * @param byTerminationCause
+ * @param byTerminationType
+ * @param lossByPhase
  */
 @Serializable
 

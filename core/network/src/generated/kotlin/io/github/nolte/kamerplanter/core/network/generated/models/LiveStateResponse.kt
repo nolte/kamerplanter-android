@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -25,9 +33,9 @@ import kotlinx.serialization.Contextual
 /**
  * The live sensor state of a tank, a site or a location.  ``readings`` is the complete answer, keyed by sensor key. ``values`` is a *derived* single-value view keyed by metric type, kept for consumers that want one number per metric: the freshest reading wins, ties are broken by sensor key, and the entry reports how many readings there were. Anything that must not miss a reading — a frost warning, an alarm — reads ``readings``.
  *
- * @param source 
- * @param errors 
- * @param message 
+ * @param source
+ * @param errors
+ * @param message
  * @param readings Every sensor that answered, keyed by its document key.
  * @param propertyValues Derived single-value view, keyed by metric type. Never more complete than `readings`.
  */

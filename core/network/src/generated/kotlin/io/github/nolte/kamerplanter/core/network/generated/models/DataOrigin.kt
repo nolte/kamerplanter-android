@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -18,6 +26,7 @@ package io.github.nolte.kamerplanter.core.network.generated.models
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+
 
 /**
  * Data-provenance / ownership marker for master-data records (REQ-001 / REQ-011).  Drives the read-only / deletion-protection logic in the frontend (UI-NFR-018): ``system`` and ``enrichment`` records are curated and read-only, ``tenant`` records are user-owned and editable. Values mirror the frontend ``DataOrigin`` union in ``OriginChip.tsx`` exactly.
@@ -59,10 +68,11 @@ enum class DataOrigin(val value: kotlin.String) {
          */
         fun decode(data: kotlin.Any?): DataOrigin? = data?.let {
           val normalizedData = "$it".lowercase()
-          values().firstOrNull { value ->
+          entries.firstOrNull { value ->
             it == value || normalizedData == "$value".lowercase()
           }
         }
     }
 }
+
 

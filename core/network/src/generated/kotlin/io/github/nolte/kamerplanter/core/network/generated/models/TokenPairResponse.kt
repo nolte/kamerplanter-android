@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -23,10 +31,10 @@ import kotlinx.serialization.Contextual
 /**
  * The REQ-023 token pair with the refresh token **in the body** (#1118).  ``TokenResponse`` is the browser shape: the refresh token never appears in the JSON, it leaves as an HttpOnly ``kp_refresh`` cookie (AP-7 / FE-S1), and that is the stronger transport wherever a cookie jar exists.  A native client has none. It stores the refresh token in the platform keystore, so it has to *receive* it — and if it cannot, the pair it was handed dies 15 minutes later with no way to rotate, which is the whole feature being inert. The deviation is therefore deliberate, operator-approved and confined to the routes that serve non-browser clients; the browser flow keeps its cookie unchanged. Responses using this model MUST NOT also set the refresh cookie: two transports for one credential doubles its exposure and leaves no single place that revokes it.
  *
- * @param accessToken 
- * @param expiresIn 
- * @param refreshToken 
- * @param tokenType 
+ * @param accessToken
+ * @param expiresIn
+ * @param refreshToken
+ * @param tokenType
  */
 @Serializable
 

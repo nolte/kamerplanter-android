@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -21,12 +29,16 @@ import io.github.nolte.kamerplanter.core.network.generated.models.TerminationTyp
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /**
  * Optional body for POST /{key}/remove (REQ-003 E5).  Backward compatible: an empty body keeps the previous plain-removal behaviour. ``termination_cause`` is only valid together with ``termination_type='died'``.
  *
- * @param terminationCause 
- * @param terminationType 
+ * @param terminationCause
+ * @param terminationType
  */
 @Serializable
 

@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -24,14 +32,14 @@ import kotlinx.serialization.Contextual
 /**
  * The most recent AI analysis result of a diary entry (REQ-050 §2.4, §5).  Exactly one result is kept per entry: a re-analysis overwrites the previous one. A history would justify its own collection and is deferred (§9, O-01).  ``disclaimer`` is set **server-side** and never taken from the agent (§4.5) — otherwise a recipe could omit or soften it, and the UI is required to display it unconditionally (AK-11, AK-20).
  *
- * @param analyzedAt 
- * @param disclaimer 
- * @param model 
- * @param recipeVersion 
- * @param summary 
- * @param analyzedPhotoIds 
- * @param findings 
- * @param recommendedActions 
+ * @param analyzedAt
+ * @param disclaimer
+ * @param model
+ * @param recipeVersion
+ * @param summary
+ * @param analyzedPhotoIds
+ * @param findings
+ * @param recommendedActions
  */
 @Serializable
 

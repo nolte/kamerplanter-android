@@ -46,9 +46,9 @@ interface HealthApi {
      * Responses:
      *  - 200: Successful Response
      *
-     * @return [kotlin.collections.Map<kotlin.String, kotlinx.serialization.json.JsonElement>]
+     * @return [kotlin.collections.Map<kotlin.String, kotlinx.serialization.json.JsonElement?>]
      */
     @GET("api/health")
-    suspend fun rootHealthApiHealthGet(): Response<kotlin.collections.Map<kotlin.String, kotlinx.serialization.json.JsonElement>>
+    suspend fun rootHealthApiHealthGet(): Response<kotlin.collections.Map<kotlin.String, kotlinx.serialization.json.JsonElement?>>
 
 }

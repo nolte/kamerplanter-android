@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -23,15 +31,15 @@ import kotlinx.serialization.Contextual
 /**
  * One live reading, from one sensor (REQ-005 §2).  Filed under the sensor that produced it, because that is what a reading belongs to. Two sensors reporting the same metric on one location are two entries here, and neither is dropped.
  *
- * @param `value` 
- * @param entityId 
- * @param lastChanged 
- * @param lastReported 
- * @param lastUpdated 
- * @param metricType 
- * @param sensorKey 
- * @param sensorName 
- * @param unit 
+ * @param `value`
+ * @param entityId
+ * @param lastChanged
+ * @param lastReported When the entity last reported (Home Assistant >= 2024.6). The most reliable measurement instant.
+ * @param lastUpdated
+ * @param metricType What the sensor measures, verbatim.
+ * @param sensorKey Document key of the sensor. Null only for a sensor that was never persisted.
+ * @param sensorName The sensor's display name.
+ * @param unit
  */
 @Serializable
 
@@ -46,18 +54,22 @@ data class LiveReadingEntry (
     @SerialName(value = "last_changed")
     val lastChanged: kotlin.String? = null,
 
+    /* When the entity last reported (Home Assistant >= 2024.6). The most reliable measurement instant. */
     @SerialName(value = "last_reported")
     val lastReported: kotlin.String? = null,
 
     @SerialName(value = "last_updated")
     val lastUpdated: kotlin.String? = null,
 
+    /* What the sensor measures, verbatim. */
     @SerialName(value = "metric_type")
     val metricType: kotlin.String? = null,
 
+    /* Document key of the sensor. Null only for a sensor that was never persisted. */
     @SerialName(value = "sensor_key")
     val sensorKey: kotlin.String? = null,
 
+    /* The sensor's display name. */
     @SerialName(value = "sensor_name")
     val sensorName: kotlin.String? = null,
 

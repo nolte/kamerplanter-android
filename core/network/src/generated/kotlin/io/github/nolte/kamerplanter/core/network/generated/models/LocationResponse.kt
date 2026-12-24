@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -22,29 +30,31 @@ import io.github.nolte.kamerplanter.core.network.generated.models.Orientation
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /**
- * 
- *
- * @param areaM2 
- * @param dimensions 
- * @param irrigationSystem 
- * @param key 
- * @param lightType 
- * @param name 
- * @param orientation 
- * @param siteKey 
- * @param createdAt 
- * @param depth 
- * @param frostExposed 
- * @param lightsOff 
- * @param lightsOn 
- * @param locationTypeKey 
- * @param parentLocationKey 
- * @param path 
- * @param tankKey 
- * @param updatedAt 
- * @param useDynamicSunrise 
+ * @param areaM2
+ * @param dimensions
+ * @param irrigationSystem
+ * @param key
+ * @param lightType
+ * @param name
+ * @param orientation
+ * @param siteKey
+ * @param createdAt
+ * @param depth
+ * @param frostExposed
+ * @param lightsOff
+ * @param lightsOn
+ * @param locationTypeKey
+ * @param parentLocationKey
+ * @param path
+ * @param tankKey
+ * @param updatedAt
+ * @param useDynamicSunrise
  */
 @Serializable
 
@@ -54,7 +64,7 @@ data class LocationResponse (
     val areaM2: java.math.BigDecimal,
 
     @SerialName(value = "dimensions")
-    val dimensions: kotlin.collections.List<@Contextual kotlinx.serialization.json.JsonElement>,
+    val dimensions: kotlin.collections.List<@Contextual kotlinx.serialization.json.JsonElement?>,
 
     @Contextual @SerialName(value = "irrigation_system")
     val irrigationSystem: IrrigationSystem,
