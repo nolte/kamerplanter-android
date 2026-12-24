@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -24,11 +32,11 @@ import kotlinx.serialization.Contextual
 /**
  * Status payload used by the frontend to toggle the camera UI.
  *
- * @param available 
- * @param primaryAdapter 
- * @param activeAdapter 
- * @param adapters 
- * @param supportsHealth 
+ * @param available
+ * @param primaryAdapter
+ * @param activeAdapter
+ * @param adapters
+ * @param supportsHealth
  */
 @Serializable
 

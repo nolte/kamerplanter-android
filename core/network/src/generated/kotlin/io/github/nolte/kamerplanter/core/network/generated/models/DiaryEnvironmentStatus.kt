@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -18,6 +26,7 @@ package io.github.nolte.kamerplanter.core.network.generated.models
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+
 
 /**
  * Outcome of the environment capture on a diary entry (REQ-013 §2.3a).  An empty ``environment`` list on its own is ambiguous — it could mean \"no sensor covers this plant\", \"Home Assistant was down\", or \"this entry predates the feature\". Those are three different statements about the same document, and only one of them is a reason to distrust the *absence* of numbers. This enum is what tells them apart; the readings list alone never can.  ``NOT_ATTEMPTED`` is the default, which is exactly what a document written before the feature means: nothing was tried when it was written.
@@ -62,10 +71,11 @@ enum class DiaryEnvironmentStatus(val value: kotlin.String) {
          */
         fun decode(data: kotlin.Any?): DiaryEnvironmentStatus? = data?.let {
           val normalizedData = "$it".lowercase()
-          values().firstOrNull { value ->
+          entries.firstOrNull { value ->
             it == value || normalizedData == "$value".lowercase()
           }
         }
     }
 }
+
 

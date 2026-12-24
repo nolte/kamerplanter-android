@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -18,6 +26,7 @@ package io.github.nolte.kamerplanter.core.network.generated.models
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+
 
 /**
  * REQ-050 §2.2 — analysis state of a single plant diary entry.  The state machine is driven from two sides: the user marks an entry (``none → requested``) and may un-mark it while it is still unclaimed, while an *external* agent claims it (``requested → in_progress``) and reports the outcome (``→ completed`` / ``→ failed``). ``in_progress`` additionally falls back to ``requested`` once the lease expires, so an agent that crashed mid-run does not pin an entry forever.  ``NONE`` is a real, stored value rather than the absence of the attribute — but entries written before REQ-050 carry no attribute at all and are read as ``NONE`` (AK-26). Any AQL that filters for this value must therefore match ``null`` as well; see :mod:`app.migrations.versions.v0033_diary_analysis_state_index`.
@@ -62,10 +71,11 @@ enum class DiaryAnalysisState(val value: kotlin.String) {
          */
         fun decode(data: kotlin.Any?): DiaryAnalysisState? = data?.let {
           val normalizedData = "$it".lowercase()
-          values().firstOrNull { value ->
+          entries.firstOrNull { value ->
             it == value || normalizedData == "$value".lowercase()
           }
         }
     }
 }
+
 

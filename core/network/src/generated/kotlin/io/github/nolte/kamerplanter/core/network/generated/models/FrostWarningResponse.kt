@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -23,12 +31,12 @@ import kotlinx.serialization.Contextual
 /**
  * Reactive frost-warning state backing ``binary_sensor.kp_{location}_frost_warning``.  ``frost_warning`` is the *reactive* state (current ambient temperature); it is ``None`` when no reading is available (Home Assistant surfaces this as ``unknown``). Its meaning is unchanged so the HA coordinator does not break.  The proactive forecast early-warning is served once per site via ``GET /sites/{site_key}/weather-forecast`` (Issue #409, F1) rather than carried on this per-location response.
  *
- * @param frostWarning 
- * @param locationKey 
- * @param source 
- * @param thresholdCelsius 
- * @param entityId 
- * @param temperatureCelsius 
+ * @param frostWarning
+ * @param locationKey
+ * @param source
+ * @param thresholdCelsius
+ * @param entityId
+ * @param temperatureCelsius
  */
 @Serializable
 

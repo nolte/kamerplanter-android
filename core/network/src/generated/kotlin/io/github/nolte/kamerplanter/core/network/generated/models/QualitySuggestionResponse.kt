@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -24,8 +32,8 @@ import kotlinx.serialization.Contextual
  * One recognition suggestion shown with a quality verdict (REQ-034 §4a.2).
  *
  * @param confidence Model confidence, 0.0-1.0.
- * @param scientificName 
- * @param externalId 
+ * @param scientificName
+ * @param externalId
  */
 @Serializable
 

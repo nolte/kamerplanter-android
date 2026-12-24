@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -23,11 +31,11 @@ import kotlinx.serialization.Contextual
 /**
  * Seasonal adjustment to watering defaults.
  *
- * @param intervalDays 
- * @param label 
- * @param months 
- * @param volumeMlMax 
- * @param volumeMlMin 
+ * @param intervalDays
+ * @param label
+ * @param months
+ * @param volumeMlMax
+ * @param volumeMlMin
  */
 @Serializable
 

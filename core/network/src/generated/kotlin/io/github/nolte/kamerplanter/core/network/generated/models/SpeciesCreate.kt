@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -31,52 +39,54 @@ import io.github.nolte.kamerplanter.core.network.generated.models.WateringGuide
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /**
- * 
- *
- * @param scientificName 
- * @param allelopathyScore 
- * @param allowsHarvest 
- * @param balconySuitable 
- * @param baseTemp 
- * @param bloomFromYear 
- * @param bloomMonths 
- * @param climacteric 
- * @param commonNames 
- * @param containerSuitable 
- * @param defaultNutrientPlanKey 
- * @param description 
- * @param directSowMonths 
- * @param familyKey 
- * @param frostSensitivity 
- * @param genus 
- * @param greenhouseRecommended 
- * @param growingPeriods 
- * @param growthHabit 
- * @param hardinessZones 
- * @param harvestFromYear 
- * @param harvestMonths 
- * @param harvestPattern 
- * @param harvestedPart 
- * @param indoorSuitable 
- * @param matureHeightCm 
- * @param matureWidthCm 
- * @param minContainerDepthCm 
- * @param nativeHabitat 
- * @param photosynthesisType 
- * @param plantCategory 
- * @param propagationConfigs 
- * @param recommendedContainerVolumeL 
- * @param rootType 
- * @param sowingIndoorWeeksBeforeLastFrost 
- * @param sowingOutdoorAfterLastFrostDays 
- * @param spacingCm 
- * @param supportRequired 
- * @param synonyms 
- * @param taxonomicAuthority 
- * @param taxonomicStatus 
- * @param wateringGuide 
+ * @param scientificName
+ * @param allelopathyScore
+ * @param allowsHarvest
+ * @param balconySuitable
+ * @param baseTemp
+ * @param bloomFromYear
+ * @param bloomMonths
+ * @param climacteric
+ * @param commonNames
+ * @param containerSuitable
+ * @param defaultNutrientPlanKey
+ * @param description
+ * @param directSowMonths
+ * @param familyKey
+ * @param frostSensitivity
+ * @param genus
+ * @param greenhouseRecommended
+ * @param growingPeriods
+ * @param growthHabit
+ * @param hardinessZones
+ * @param harvestFromYear
+ * @param harvestMonths
+ * @param harvestPattern
+ * @param harvestedPart
+ * @param indoorSuitable
+ * @param matureHeightCm
+ * @param matureWidthCm
+ * @param minContainerDepthCm
+ * @param nativeHabitat
+ * @param photosynthesisType
+ * @param plantCategory
+ * @param propagationConfigs
+ * @param recommendedContainerVolumeL
+ * @param rootType
+ * @param sowingIndoorWeeksBeforeLastFrost
+ * @param sowingOutdoorAfterLastFrostDays
+ * @param spacingCm
+ * @param supportRequired
+ * @param synonyms
+ * @param taxonomicAuthority
+ * @param taxonomicStatus
+ * @param wateringGuide
  */
 @Serializable
 

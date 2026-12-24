@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -22,28 +30,30 @@ import io.github.nolte.kamerplanter.core.network.generated.models.WaterSourceWar
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /**
- * 
- *
- * @param climateZone 
- * @param gpsCoordinates 
- * @param key 
- * @param name 
- * @param totalAreaM2 
- * @param type 
- * @param createdAt 
- * @param eisheiligeDate 
- * @param firstFrostDateAvg 
- * @param hardinessZone 
- * @param hardinessZoneResolvedAt 
- * @param hardinessZoneSource 
- * @param lastFrostDateAvg 
- * @param meanAnnualMinimumC 
- * @param timezone 
- * @param updatedAt 
- * @param waterConfig 
- * @param waterConfigWarnings 
+ * @param climateZone
+ * @param gpsCoordinates
+ * @param key
+ * @param name
+ * @param totalAreaM2
+ * @param type
+ * @param createdAt
+ * @param eisheiligeDate
+ * @param firstFrostDateAvg
+ * @param hardinessZone
+ * @param hardinessZoneResolvedAt
+ * @param hardinessZoneSource
+ * @param lastFrostDateAvg
+ * @param meanAnnualMinimumC
+ * @param timezone
+ * @param updatedAt
+ * @param waterConfig
+ * @param waterConfigWarnings
  */
 @Serializable
 
@@ -53,7 +63,7 @@ data class SiteResponse (
     val climateZone: kotlin.String,
 
     @SerialName(value = "gps_coordinates")
-    val gpsCoordinates: kotlin.collections.List<@Contextual kotlinx.serialization.json.JsonElement>?,
+    val gpsCoordinates: kotlin.collections.List<@Contextual kotlinx.serialization.json.JsonElement?>?,
 
     @SerialName(value = "key")
     val key: kotlin.String,
@@ -106,8 +116,6 @@ data class SiteResponse (
 ) {
 
     /**
-     * 
-     *
      * Values: manual,derived_gps,derived_postal,frostline_us
      */
     @Serializable

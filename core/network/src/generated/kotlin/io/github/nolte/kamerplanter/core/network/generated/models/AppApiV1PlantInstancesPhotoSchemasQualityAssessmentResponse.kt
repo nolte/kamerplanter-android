@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -20,16 +28,20 @@ import io.github.nolte.kamerplanter.core.network.generated.models.QualitySuggest
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /**
  * REQ-034 §4a.2 — a photo's persisted image-quality verdict (Ampel).
  *
  * @param adapter Adapter that produced the verdict (e.g. 'plantnet').
- * @param assessedAt 
- * @param isPlant 
+ * @param assessedAt
+ * @param isPlant
  * @param rating Traffic light: good | fair | poor.
- * @param expectedSpeciesMatched 
- * @param suggestions 
+ * @param expectedSpeciesMatched Whether the plant's known species was among the top suggestions; null when no species is set.
+ * @param suggestions
  */
 @Serializable
 
@@ -49,6 +61,7 @@ data class AppApiV1PlantInstancesPhotoSchemasQualityAssessmentResponse (
     @SerialName(value = "rating")
     val rating: AppApiV1PlantInstancesPhotoSchemasQualityAssessmentResponse.Rating,
 
+    /* Whether the plant's known species was among the top suggestions; null when no species is set. */
     @SerialName(value = "expected_species_matched")
     val expectedSpeciesMatched: kotlin.Boolean? = null,
 

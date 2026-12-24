@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -23,16 +31,18 @@ import kotlinx.serialization.Contextual
 /**
  * REQ-034 §2.1 v1.2 — PATCH body for a gallery photo's editable metadata.  True PATCH semantics: a field that is **omitted** from the request leaves the stored value untouched, while an explicit ``null`` clears it. The router uses ``model_fields_set`` to tell the two apart, so both ``caption`` and ``taken_on`` default to ``None`` here only to make them optional in the body. ``caption`` length is bounded at the schema layer; ``taken_on`` \"not in the future\" is enforced in the service (it needs the current date).
  *
- * @param caption 
- * @param takenOn 
+ * @param caption Free-text caption (max 500 chars). Pass null to clear it.
+ * @param takenOn Capture date (ISO 8601, not in the future). Pass null to fall back to the upload date.
  */
 @Serializable
 
 data class PlantPhotoMetadataUpdate (
 
+    /* Free-text caption (max 500 chars). Pass null to clear it. */
     @SerialName(value = "caption")
     val caption: kotlin.String? = null,
 
+    /* Capture date (ISO 8601, not in the future). Pass null to fall back to the upload date. */
     @Contextual @SerialName(value = "taken_on")
     val takenOn: java.time.LocalDate? = null
 

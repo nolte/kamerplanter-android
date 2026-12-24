@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -18,6 +26,7 @@ package io.github.nolte.kamerplanter.core.network.generated.models
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+
 
 /**
  * Axis 2 of the REQ-049 role model: administrative scopes, none to both.  Granted *in addition* to the domain role and independent of its rank — a viewer may hold ``MANAGEMENT``. The two are deliberately separate because authority over people and access to technology come apart in practice: merging them would force every club to open its member list to whoever maintains the sensors (REQ-049 §2.4).
@@ -53,10 +62,11 @@ enum class AdminScope(val value: kotlin.String) {
          */
         fun decode(data: kotlin.Any?): AdminScope? = data?.let {
           val normalizedData = "$it".lowercase()
-          values().firstOrNull { value ->
+          entries.firstOrNull { value ->
             it == value || normalizedData == "$value".lowercase()
           }
         }
     }
 }
+
 

@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -21,18 +29,22 @@ import io.github.nolte.kamerplanter.core.network.generated.models.ThumbnailUris
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /**
  * A single attachment as exposed to the client (NFR-013 AC-04).
  *
- * @param attachmentId 
- * @param byteSize 
- * @param category 
- * @param mimeType 
- * @param originalFilename 
+ * @param attachmentId
+ * @param byteSize
+ * @param category
+ * @param mimeType
+ * @param originalFilename
  * @param uri Stable download URI for the original object.
- * @param createdAt 
- * @param thumbnailUris 
+ * @param createdAt
+ * @param thumbnailUris Present only for image attachments (renditions may still be generating).
  */
 @Serializable
 
@@ -60,6 +72,7 @@ data class AttachmentResponse (
     @SerialName(value = "created_at")
     val createdAt: kotlin.String? = null,
 
+    /* Present only for image attachments (renditions may still be generating). */
     @SerialName(value = "thumbnail_uris")
     val thumbnailUris: ThumbnailUris? = null
 

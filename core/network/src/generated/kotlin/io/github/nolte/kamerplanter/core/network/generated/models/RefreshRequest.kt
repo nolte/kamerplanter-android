@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -23,12 +31,13 @@ import kotlinx.serialization.Contextual
 /**
  * Body-borne refresh transport for clients without a cookie jar (#1118).  Optional on ``POST /auth/refresh``. A browser sends **no body at all** and keeps the HttpOnly ``kp_refresh`` cookie plus the CSRF double-submit — that path is untouched and remains the stronger transport wherever a cookie jar exists. A device paired by QR code (REQ-023 §device pairing) has neither a cookie jar nor a way to obtain the ``csrf_token`` cookie, so it presents the raw refresh token it received from the redemption response here instead.  Without this, the pair handed to a paired device would expire 15 minutes later with no way to rotate — the feature would be inert on arrival.  ``refresh_token`` is nullable so an explicit ``null`` reads exactly like an omitted body (fall through to the cookie), while ``min_length=1`` refuses an empty string outright rather than letting it degrade quietly into spending the ambient cookie credential.
  *
- * @param refreshToken 
+ * @param refreshToken Raw refresh token of a paired device. Omit the field (or the whole body) to rotate the HttpOnly `kp_refresh` cookie instead.
  */
 @Serializable
 
 data class RefreshRequest (
 
+    /* Raw refresh token of a paired device. Omit the field (or the whole body) to rotate the HttpOnly `kp_refresh` cookie instead. */
     @SerialName(value = "refresh_token")
     val refreshToken: kotlin.String? = null
 
