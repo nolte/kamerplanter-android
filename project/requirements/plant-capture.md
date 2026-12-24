@@ -177,8 +177,9 @@ Self-consistency (`k ≥ 2`) was decisive on two dimensions:
   of the species' scientific name after folding diacritics and dropping everything else,
   upper-cased, or `PLANT` while no species is chosen; `MMDD` is today's month and day; `SUFFIX`
   is the current time in milliseconds modulo 36³ as three base-36 characters. The field SHALL
-  stay visible and editable, and SHALL be re-proposed when the species changes unless the user
-  has edited it.
+  stay visible and editable, and SHALL be re-proposed when a species is chosen unless the user
+  has edited it. Clearing the species to search again SHALL leave the identifier as it stands:
+  the placeholder prefix is for a form that has had no species yet, not for one between two.
   - _dimension_: `domain_objects` · _status_: `confirmed` · _source_: `src/frontend/src/utils/idGenerator.ts` `generateInstanceId` and its call sites in `src/frontend/src/pages/pflanzen/PlantInstanceCreateDialog.tsx`; the plants observed on the operator's instance (`MONST-0713-WG7`, `AGLAO-0617-RB5`, `DAHLI-0710-3LN`); operator decision 2026-09-03 "UI und App sollten den selben Regeln folgen"
 - **R20** — The location SHALL NOT be part of the identifier. (Superseded: the earlier text
   omitted the *location segment* of the planting-run convention when no location was chosen;
@@ -312,6 +313,14 @@ Self-consistency (`k ≥ 2`) was decisive on two dimensions:
   segment is gone, and R21 keeps the app's one addition, the step past a taken identifier.
   The planting-run reading is kept here because it is the only rule the *backend* has, and
   the next reader will find it first, as this one did.
+- **2026-12-24 — R19 narrowed: the proposal follows a pick, not a cleared field.** The first
+  text re-proposed "when the species changes", and the form took that literally: typing in the
+  species field to correct a choice flipped the identifier to `PLANT-`, and the re-pick gave it
+  a third suffix. The identifier now moves only when a species is chosen. The web UI never
+  re-derives over a species-derived identifier at all; re-deriving on a new pick is kept,
+  because a `MONST-` identifier on a Ficus is the wrong kind of stable. R21 gained a visible
+  side: when the plants on the instance cannot be loaded, the form says that the proposal is
+  unchecked.
 
 - **2026-08-22 — the species gap was re-decided after the first teach-back.** The interview
   first settled on refusing creation and pointing at the web UI, on the stated grounds that

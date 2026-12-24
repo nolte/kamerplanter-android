@@ -117,7 +117,7 @@ internal fun NameField(form: PlantCaptureState.Form, actions: FormActions) {
     )
 }
 
-/** Proposed from species and location, visible and editable throughout (R19–R21). */
+/** Proposed from the species, visible and editable throughout (R19–R21). */
 @Composable
 internal fun InstanceIdField(form: PlantCaptureState.Form, actions: FormActions) {
     val error = FormField.INSTANCE_ID in form.errors
