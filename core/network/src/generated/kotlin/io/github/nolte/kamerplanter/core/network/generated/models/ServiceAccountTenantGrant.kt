@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -23,10 +31,10 @@ import kotlinx.serialization.Contextual
 /**
  * One tenant a validated key may act in, with its role and MCP grants.
  *
- * @param mcpPermissions 
- * @param role 
- * @param tenantKey 
- * @param tenantSlug 
+ * @param mcpPermissions
+ * @param role
+ * @param tenantKey
+ * @param tenantSlug
  */
 @Serializable
 

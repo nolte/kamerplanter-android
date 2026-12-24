@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -23,14 +31,14 @@ import kotlinx.serialization.Contextual
 /**
  * One revocable session in ``GET /users/me/sessions``.  The example below shows a **paired device** (#1118): ``device_name`` is the label that device supplied for itself, and it is ``null`` for every session a browser login or an OAuth callback created — the list falls back to ``user_agent`` there. Sessions stored before the field existed simply carry no key in the document and read as ``null`` too, which is why the field is optional rather than required.
  *
- * @param createdAt 
- * @param expiresAt 
- * @param ipAddress 
- * @param isCurrent 
- * @param isPersistent 
- * @param key 
- * @param userAgent 
- * @param deviceName 
+ * @param createdAt
+ * @param expiresAt
+ * @param ipAddress
+ * @param isCurrent
+ * @param isPersistent
+ * @param key
+ * @param userAgent
+ * @param deviceName
  */
 @Serializable
 

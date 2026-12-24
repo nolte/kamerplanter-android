@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -23,11 +31,11 @@ import kotlinx.serialization.Contextual
 /**
  * Everything the browser needs to render one QR pairing code (#1118).  The three payload fields (``payload_version``, ``server_url``, ``code``) are what the scanner reads; ``expires_at`` and ``expires_in`` drive the countdown and are two views of one instant, so a client with a skewed clock can use the relative one and a client that stores the code can use the absolute one.
  *
- * @param code 
- * @param expiresAt 
- * @param expiresIn 
- * @param payloadVersion 
- * @param serverUrl 
+ * @param code
+ * @param expiresAt
+ * @param expiresIn
+ * @param payloadVersion
+ * @param serverUrl
  */
 @Serializable
 

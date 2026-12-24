@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -25,16 +33,16 @@ import kotlinx.serialization.Contextual
 /**
  * A single gallery photo of a plant instance (REQ-034 §7).
  *
- * @param attachmentId 
- * @param byteSize 
+ * @param attachmentId
+ * @param byteSize
  * @param isCover Whether this photo is the instance cover photo.
- * @param mimeType 
+ * @param mimeType
  * @param uri Stable download URI for the original object.
- * @param caption 
- * @param createdAt 
- * @param qualityAssessment 
- * @param takenOn 
- * @param thumbnailUris 
+ * @param caption
+ * @param createdAt
+ * @param qualityAssessment
+ * @param takenOn
+ * @param thumbnailUris Thumbnail renditions (may still be generating right after upload).
  */
 @Serializable
 
@@ -69,6 +77,7 @@ data class PlantPhotoResponse (
     @SerialName(value = "taken_on")
     val takenOn: kotlin.String? = null,
 
+    /* Thumbnail renditions (may still be generating right after upload). */
     @SerialName(value = "thumbnail_uris")
     val thumbnailUris: ThumbnailUris? = null
 

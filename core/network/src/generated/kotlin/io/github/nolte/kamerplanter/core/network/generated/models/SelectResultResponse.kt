@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -23,16 +31,16 @@ import kotlinx.serialization.Contextual
 /**
  * Result of a ``/select`` call — drives the 'create plant' step.
  *
- * @param confidence 
- * @param requestKey 
- * @param scientificName 
- * @param selectedRank 
- * @param speciesInDatabase 
- * @param commonNames 
- * @param family 
- * @param gbifId 
- * @param genus 
- * @param matchedSpeciesKey 
+ * @param confidence
+ * @param requestKey
+ * @param scientificName
+ * @param selectedRank
+ * @param speciesInDatabase
+ * @param commonNames
+ * @param family
+ * @param gbifId
+ * @param genus
+ * @param matchedSpeciesKey
  */
 @Serializable
 

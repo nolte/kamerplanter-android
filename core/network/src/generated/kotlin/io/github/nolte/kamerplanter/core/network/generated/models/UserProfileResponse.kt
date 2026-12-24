@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -21,19 +29,17 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
 
 /**
- * 
- *
- * @param avatarUrl 
- * @param createdAt 
- * @param displayName 
- * @param email 
- * @param emailVerified 
- * @param isActive 
- * @param key 
- * @param lastLoginAt 
- * @param locale 
- * @param isPlatformAdmin 
- * @param timezone 
+ * @param avatarUrl
+ * @param createdAt
+ * @param displayName
+ * @param email
+ * @param emailVerified
+ * @param isActive
+ * @param key
+ * @param lastLoginAt
+ * @param locale
+ * @param isPlatformAdmin
+ * @param timezone
  */
 @Serializable
 

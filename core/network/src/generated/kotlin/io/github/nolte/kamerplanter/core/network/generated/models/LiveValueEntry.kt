@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -23,17 +31,17 @@ import kotlinx.serialization.Contextual
 /**
  * The one reading a metric is represented by in the derived view.  Same fields as a reading, plus the two that keep the collapse visible: a consumer reading ``values`` must be able to tell that more than one sensor answered, and where to find the others.
  *
- * @param `value` 
- * @param entityId 
- * @param lastChanged 
- * @param lastReported 
- * @param lastUpdated 
- * @param metricType 
+ * @param `value`
+ * @param entityId
+ * @param lastChanged
+ * @param lastReported When the entity last reported (Home Assistant >= 2024.6). The most reliable measurement instant.
+ * @param lastUpdated
+ * @param metricType What the sensor measures, verbatim.
  * @param sensorCount How many sensors answered this metric. 1 means nothing was left out.
- * @param sensorKey 
- * @param sensorName 
+ * @param sensorKey Document key of the sensor. Null only for a sensor that was never persisted.
+ * @param sensorName The sensor's display name.
  * @param supersededSensorKeys Keys of the readings this view does not show. Look them up in `readings`.
- * @param unit 
+ * @param unit
  */
 @Serializable
 
@@ -48,12 +56,14 @@ data class LiveValueEntry (
     @SerialName(value = "last_changed")
     val lastChanged: kotlin.String? = null,
 
+    /* When the entity last reported (Home Assistant >= 2024.6). The most reliable measurement instant. */
     @SerialName(value = "last_reported")
     val lastReported: kotlin.String? = null,
 
     @SerialName(value = "last_updated")
     val lastUpdated: kotlin.String? = null,
 
+    /* What the sensor measures, verbatim. */
     @SerialName(value = "metric_type")
     val metricType: kotlin.String? = null,
 
@@ -61,9 +71,11 @@ data class LiveValueEntry (
     @SerialName(value = "sensor_count")
     val sensorCount: kotlin.Int? = 1,
 
+    /* Document key of the sensor. Null only for a sensor that was never persisted. */
     @SerialName(value = "sensor_key")
     val sensorKey: kotlin.String? = null,
 
+    /* The sensor's display name. */
     @SerialName(value = "sensor_name")
     val sensorName: kotlin.String? = null,
 

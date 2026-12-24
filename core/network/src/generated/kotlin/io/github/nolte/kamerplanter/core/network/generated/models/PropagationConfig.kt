@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -22,15 +30,19 @@ import io.github.nolte.kamerplanter.core.network.generated.models.WoodStage
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /**
  * A single propagation method with its method-specific parameters (REQ-017).  Replaces the former flat ``propagation_methods``/``propagation_months``/ ``propagation_notes`` fields: a species may support several methods, and each method carries its own timing window, maturity stage and notes (e.g. softwood cuttings May–July vs. division in autumn on the same species).
  *
- * @param method 
- * @param difficulty 
+ * @param method
+ * @param difficulty
  * @param months Recommended months (1–12) for this method — independent of other methods.
- * @param notes 
- * @param woodStage 
+ * @param notes
+ * @param woodStage Cutting maturity stage; only meaningful for cutting-type methods.
  */
 @Serializable
 
@@ -49,6 +61,7 @@ data class PropagationConfig (
     @SerialName(value = "notes")
     val notes: kotlin.String? = null,
 
+    /* Cutting maturity stage; only meaningful for cutting-type methods. */
     @Contextual @SerialName(value = "wood_stage")
     val woodStage: WoodStage? = null
 

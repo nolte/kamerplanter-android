@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -20,17 +28,21 @@ import io.github.nolte.kamerplanter.core.network.generated.models.McpToolStatus
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 /**
  * Read-projection of an audit entry for the privacy self-service view (§4.6).
  *
- * @param createdAt 
- * @param durationMs 
- * @param errorClass 
- * @param outputSizeBytes 
- * @param status 
- * @param tenantKey 
- * @param toolName 
+ * @param createdAt
+ * @param durationMs
+ * @param errorClass
+ * @param outputSizeBytes
+ * @param status
+ * @param tenantKey
+ * @param toolName
  */
 @Serializable
 

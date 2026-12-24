@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -23,17 +31,17 @@ import kotlinx.serialization.Contextual
 /**
  * One canonical hardiness zone (global reference data).
  *
- * @param descriptionDe 
- * @param representativeRegionsDe 
- * @param subzone 
- * @param tempMaxC 
- * @param tempMaxF 
- * @param tempMinC 
- * @param tempMinF 
- * @param zone 
- * @param zoneNumber 
- * @param typicalFirstFrostMd 
- * @param typicalLastFrostMd 
+ * @param descriptionDe
+ * @param representativeRegionsDe
+ * @param subzone
+ * @param tempMaxC
+ * @param tempMaxF
+ * @param tempMinC
+ * @param tempMinF
+ * @param zone
+ * @param zoneNumber
+ * @param typicalFirstFrostMd
+ * @param typicalLastFrostMd
  */
 @Serializable
 

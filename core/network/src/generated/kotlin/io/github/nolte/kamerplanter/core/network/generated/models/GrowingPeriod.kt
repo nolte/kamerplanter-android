@@ -8,9 +8,17 @@
 
 @file:Suppress(
     "ArrayInDataClass",
+    "DuplicatedCode",
     "EnumEntryName",
     "RemoveRedundantQualifierName",
-    "UnusedImport"
+    "RemoveRedundantCallsOfConversionMethods",
+    "REDUNDANT_CALL_OF_CONVERSION_METHOD",
+    "RedundantUnitReturnType",
+    "RemoveEmptyClassBody",
+    "UnnecessaryVariable",
+    "UnusedImport",
+    "UnnecessaryVariable",
+    "unused"
 )
 
 package io.github.nolte.kamerplanter.core.network.generated.models
@@ -23,15 +31,15 @@ import kotlinx.serialization.Contextual
 /**
  * A self-contained growing period from sowing through harvest/bloom.
  *
- * @param bloomFromYear 
- * @param bloomMonths 
- * @param directSowMonths 
- * @param growthMonths 
- * @param harvestFromYear 
- * @param harvestMonths 
- * @param label 
- * @param sowingIndoorWeeksBeforeLastFrost 
- * @param sowingOutdoorAfterLastFrostDays 
+ * @param bloomFromYear
+ * @param bloomMonths
+ * @param directSowMonths
+ * @param growthMonths
+ * @param harvestFromYear
+ * @param harvestMonths
+ * @param label
+ * @param sowingIndoorWeeksBeforeLastFrost
+ * @param sowingOutdoorAfterLastFrostDays
  */
 @Serializable
 
