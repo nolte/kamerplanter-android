@@ -29,18 +29,27 @@
       // group included, with nothing but "Errored" on the dashboard (#63).
       //
       // registryUrls in a packageRule REPLACES what the gradle manager extracts from
-      // settings.gradle.kts, so the list restates all of it: google(), mavenCentral() via
-      // the mirror, gradlePluginPortal(). JitPack is left out on purpose — it only serves
-      // the UVC engine, which the rule below disables. A new repository in
-      // settings.gradle.kts has to be added here too, or Renovate will not see it.
+      // settings.gradle.kts, so the list restates what is needed of it: google() and
+      // mavenCentral() via the mirror. Two repositories are left out on purpose:
       //
-      // This changes where Renovate reads version metadata, nothing else: the build keeps
-      // resolving artifacts from mavenCentral().
+      //  - gradlePluginPortal(): it answers everything it does not host itself with a 303
+      //    to repo.maven.apache.org, so listing it would send every lookup straight back
+      //    to the host this rule avoids. Every plugin marker this build uses resolves
+      //    from Google or the mirror. A plugin published ONLY to the portal would need
+      //    the portal back — scoped to that plugin, not added to this list.
+      //  - JitPack: it only serves the UVC engine, which the rule below disables.
+      //
+      // A new repository in settings.gradle.kts has to be considered here too, or
+      // Renovate will not see it.
+      //
+      // This changes where Renovate reads version metadata, POMs and release timestamps;
+      // the build keeps resolving artifacts from mavenCentral(). The mirror stamps a
+      // release up to a day later than Central, so minimumReleaseAge can offer an update
+      // a day later than before — never earlier.
       matchDatasources: ['maven'],
       registryUrls: [
         'https://dl.google.com/android/maven2',
         'https://maven-central.storage-download.googleapis.com/maven2',
-        'https://plugins.gradle.org/m2',
       ],
     },
     {
