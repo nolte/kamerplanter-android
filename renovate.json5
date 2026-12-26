@@ -18,6 +18,32 @@
 
   packageRules: [
     {
+      // Look Maven Central up through Google's mirror instead of repo.maven.apache.org.
+      //
+      // Maven Central rate-limits the Mend-hosted Renovate app: its requests come back 429
+      // within milliseconds, and only what Mend still holds in its cache resolves. A
+      // single failed lookup makes Renovate leave EVERY group branch of the run unchanged
+      // ("A dependency lookup failed in this run - leaving the group branch unchanged"),
+      // and nearly every update in this repo is grouped — so two uncached artifacts
+      // (okhttp-tls, detekt-formatting) froze all dependency updates, the github-actions
+      // group included, with nothing but "Errored" on the dashboard (#63).
+      //
+      // registryUrls in a packageRule REPLACES what the gradle manager extracts from
+      // settings.gradle.kts, so the list restates all of it: google(), mavenCentral() via
+      // the mirror, gradlePluginPortal(). JitPack is left out on purpose — it only serves
+      // the UVC engine, which the rule below disables. A new repository in
+      // settings.gradle.kts has to be added here too, or Renovate will not see it.
+      //
+      // This changes where Renovate reads version metadata, nothing else: the build keeps
+      // resolving artifacts from mavenCentral().
+      matchDatasources: ['maven'],
+      registryUrls: [
+        'https://dl.google.com/android/maven2',
+        'https://maven-central.storage-download.googleapis.com/maven2',
+        'https://plugins.gradle.org/m2',
+      ],
+    },
+    {
       // The UVC engine is never bumped mechanically — a bump is a source change plus a
       // hardware retest on a real microscope. Both coordinates are matched: the upstream
       // one we came from, and nolte/AndroidUSBCamera, our fork carrying the 16 KB-aligned
