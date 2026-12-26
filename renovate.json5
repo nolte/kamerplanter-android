@@ -18,6 +18,41 @@
 
   packageRules: [
     {
+      // Look Maven Central up through Google's mirror instead of repo.maven.apache.org.
+      //
+      // Maven Central rate-limits the Mend-hosted Renovate app: its requests come back 429
+      // within milliseconds, and only what Mend still holds in its cache resolves. A
+      // single failed lookup makes Renovate leave EVERY group branch of the run unchanged
+      // ("A dependency lookup failed in this run - leaving the group branch unchanged"),
+      // and nearly every update in this repo is grouped — so two uncached artifacts
+      // (okhttp-tls, detekt-formatting) froze all dependency updates, the github-actions
+      // group included, with nothing but "Errored" on the dashboard (#63).
+      //
+      // registryUrls in a packageRule REPLACES what the gradle manager extracts from
+      // settings.gradle.kts, so the list restates what is needed of it: google() and
+      // mavenCentral() via the mirror. Two repositories are left out on purpose:
+      //
+      //  - gradlePluginPortal(): it answers everything it does not host itself with a 303
+      //    to repo.maven.apache.org, so listing it would send every lookup straight back
+      //    to the host this rule avoids. Every plugin marker this build uses resolves
+      //    from Google or the mirror. A plugin published ONLY to the portal would need
+      //    the portal back — scoped to that plugin, not added to this list.
+      //  - JitPack: it only serves the UVC engine, which the rule below disables.
+      //
+      // A new repository in settings.gradle.kts has to be considered here too, or
+      // Renovate will not see it.
+      //
+      // This changes where Renovate reads version metadata, POMs and release timestamps;
+      // the build keeps resolving artifacts from mavenCentral(). The mirror stamps a
+      // release up to a day later than Central, so minimumReleaseAge can offer an update
+      // a day later than before — never earlier.
+      matchDatasources: ['maven'],
+      registryUrls: [
+        'https://dl.google.com/android/maven2',
+        'https://maven-central.storage-download.googleapis.com/maven2',
+      ],
+    },
+    {
       // The UVC engine is never bumped mechanically — a bump is a source change plus a
       // hardware retest on a real microscope. Both coordinates are matched: the upstream
       // one we came from, and nolte/AndroidUSBCamera, our fork carrying the 16 KB-aligned
