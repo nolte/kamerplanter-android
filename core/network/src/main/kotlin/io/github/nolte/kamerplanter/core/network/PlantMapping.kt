@@ -1,9 +1,13 @@
 package io.github.nolte.kamerplanter.core.network
 
 import io.github.nolte.kamerplanter.core.network.generated.models.PlantResponse
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import retrofit2.Response
+import retrofit2.http.GET
+import retrofit2.http.Path
 
 /*
  * What both plant clients have to agree about.
@@ -16,20 +20,35 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 
 /**
- * One dashboard entry, or `null` where it cannot be read.
+ * One dashboard entry with the plant it names, or `null` where it cannot be read.
  *
  * Hand-parsed rather than deserialized so a `reminder_type` this build does not know
- * costs one badge instead of every badge in the tenant. `plant_key`, `reminder_type`
- * and `urgency` are the fields a row needs; an entry missing any of them is not
- * usable and is dropped.
+ * costs one entry instead of every entry in the tenant. `plant_key`, `reminder_type`
+ * and `urgency` are the fields any reader needs; an entry missing any of them is not
+ * usable and is dropped. The plant's name and species are carried where present and are
+ * never a reason to drop.
  */
-internal fun JsonElement.asCareAction(): Pair<String, CareAction>? {
+internal fun JsonElement.asDueCare(): DueCare? {
     val fields = this as? JsonObject ?: return null
     val plantKey = fields.text("plant_key") ?: return null
     val kind = fields.text("reminder_type") ?: return null
     val urgency = fields.text("urgency") ?: return null
-    return plantKey to CareAction(kind = kind, urgency = urgency, dueDate = fields.text("due_date"))
+    return DueCare(
+        plantKey = plantKey,
+        plantName = fields.text("plant_name")?.takeIf { it.isNotBlank() },
+        species = fields.text("species_name")?.takeIf { it.isNotBlank() },
+        action = CareAction(kind = kind, urgency = urgency, dueDate = fields.text("due_date")),
+    )
 }
+
+/**
+ * The same entry, reduced to what a reader that already knows its plants needs.
+ *
+ * One parser behind both shapes: the list, a plant's page and the view across all plants
+ * must not come to different conclusions about which entries are readable.
+ */
+internal fun JsonElement.asCareAction(): Pair<String, CareAction>? =
+    asDueCare()?.let { it.plantKey to it.action }
 
 /**
  * Overdue before upcoming, then the earliest due date.
@@ -72,4 +91,18 @@ internal fun PlantResponse.speciesLabel(): String? {
 internal fun absoluteAgainst(baseUrl: String, uri: String): String = when {
     uri.startsWith("http://") || uri.startsWith("https://") -> uri
     else -> baseUrl.trimEnd('/') + "/" + uri.trimStart('/')
+}
+
+/**
+ * The care dashboard as raw JSON.
+ *
+ * Deliberately not the generated `CareRemindersApi`: its `List<CareDashboardEntryResponse>`
+ * is all-or-nothing — `reminder_type` is a generated enum, and a value this build has never
+ * heard of throws for the whole response rather than for the one entry (R-COMPAT-3). One
+ * declaration for the three clients that read it, for the reason the mappers above are shared.
+ */
+internal interface RawCareDashboardApi {
+
+    @GET("api/v1/t/{tenant_slug}/care-reminders/dashboard")
+    suspend fun dashboard(@Path("tenant_slug") tenantSlug: String): Response<JsonArray>
 }

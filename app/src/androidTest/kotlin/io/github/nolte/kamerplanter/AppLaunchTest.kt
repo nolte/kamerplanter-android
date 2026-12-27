@@ -2,11 +2,15 @@ package io.github.nolte.kamerplanter
 
 import android.Manifest
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotSelected
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.rule.GrantPermissionRule
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,13 +52,25 @@ class AppLaunchTest {
     @get:Rule(order = 2)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
+    /**
+     * Four tabs, Today first, and the app still opening where it always has.
+     *
+     * The order and the start are asserted separately because they are separate decisions:
+     * putting Today first in the bar must not also make it the first thing shown (requirement
+     * R1 of `todays-care`).
+     */
     @Test
-    fun theAppLaunchesAndShowsItsThreeTabs() {
+    fun theAppLaunchesAndShowsItsFourTabs() {
         hiltRule.inject()
 
         val context = composeRule.activity
-        composeRule.onNodeWithText(context.getString(R.string.tab_capture)).assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(R.string.tab_plants)).assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(R.string.tab_settings)).assertIsDisplayed()
+        TopLevelDestination.entries.forEach { destination ->
+            composeRule.onNodeWithText(context.getString(destination.labelRes)).assertIsDisplayed()
+        }
+        assertEquals(TopLevelDestination.TODAY, TopLevelDestination.entries.first())
+        composeRule.onNode(hasText(context.getString(R.string.tab_capture)) and isSelected())
+            .assertIsDisplayed()
+        composeRule.onNode(hasText(context.getString(R.string.tab_today)) and isNotSelected())
+            .assertIsDisplayed()
     }
 }

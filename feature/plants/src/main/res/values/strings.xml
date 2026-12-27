@@ -239,4 +239,15 @@
     <string name="plants_add_species_not_permitted">Your account may not create species on this instance, and this plant\'s species is not in the catalogue yet.</string>
     <string name="plants_add_species_rejected">Your instance did not accept the species.</string>
     <string name="plants_add_species_conflict">Your instance could not create this species because it collides with an existing record. Choose one from the catalogue instead.</string>
+
+    <!-- Today: open care reminders across all plants (R-9) -->
+    <string name="today_loading">Loading what is due…</string>
+    <string name="today_section_overdue">Overdue</string>
+    <string name="today_section_due_today">Due today</string>
+    <string name="today_section_upcoming">Upcoming</string>
+    <string name="today_unnamed_plant">Unnamed plant</string>
+    <string name="today_nothing_due_title">Nothing is due</string>
+    <string name="today_nothing_due_body">None of your plants has an open care reminder. Pull down to check again.</string>
+    <string name="today_not_connected_body">Connect the app to your kamerplanter instance to see what your plants need here.</string>
+    <string name="today_failed_title">Could not load what is due</string>
 </resources>

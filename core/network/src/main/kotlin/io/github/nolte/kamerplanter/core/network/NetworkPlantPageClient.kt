@@ -7,11 +7,8 @@ import io.github.nolte.kamerplanter.core.network.generated.apis.PhasesApi
 import io.github.nolte.kamerplanter.core.network.generated.apis.PlantInstancesApi
 import io.github.nolte.kamerplanter.core.network.generated.apis.PlantPhotosApi
 import kotlinx.coroutines.flow.first
-import kotlinx.serialization.json.JsonArray
 import retrofit2.Response
 import retrofit2.Retrofit
-import retrofit2.http.GET
-import retrofit2.http.Path
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -175,13 +172,6 @@ class NetworkPlantPageClient @Inject constructor(
             tenant = connection.tenantSlug,
             baseUrl = connection.baseUrl,
         )
-    }
-
-    /** The care dashboard as raw JSON; see [care] for why it is not the generated API. */
-    private interface RawCareDashboardApi {
-
-        @GET("api/v1/t/{tenant_slug}/care-reminders/dashboard")
-        suspend fun dashboard(@Path("tenant_slug") tenantSlug: String): Response<JsonArray>
     }
 
     private class HttpFailure(val status: Int) : Exception("HTTP $status")

@@ -13,11 +13,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.json.JsonArray
 import retrofit2.Response
 import retrofit2.Retrofit
-import retrofit2.http.GET
-import retrofit2.http.Path
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
@@ -205,18 +202,6 @@ class NetworkPlantsClient(
                 .groupBy({ it.first }, { it.second })
                 .mapValues { (_, actions) -> actions.mostPressing() }
         }.getOrElse { failure -> warn("the care dashboard", failure) }
-
-    /**
-     * The care dashboard as raw JSON.
-     *
-     * Deliberately not the generated `CareRemindersApi`: its `List<CareDashboardEntryResponse>`
-     * is all-or-nothing, and the whole point here is to lose one entry instead of all of them.
-     */
-    private interface RawCareDashboardApi {
-
-        @GET("api/v1/t/{tenant_slug}/care-reminders/dashboard")
-        suspend fun dashboard(@Path("tenant_slug") tenantSlug: String): Response<JsonArray>
-    }
 
     /**
      * The small thumbnail of the plant's cover photo.
