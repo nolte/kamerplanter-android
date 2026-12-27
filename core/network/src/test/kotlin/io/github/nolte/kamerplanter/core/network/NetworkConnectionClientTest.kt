@@ -779,17 +779,17 @@ class NetworkConnectionClientTest {
  * the client's fixed clock, so the still-valid path is what these tests exercise; the
  * expired-token renewal has its own test with its own expiry.
  */
+private val SESSION = Credential.Session(
+    accessToken = "access-token",
+    refreshToken = "refresh-token",
+    accessTokenExpiresAtEpochMillis = 1_760_000_900_000L,
+)
+
 /** Every role the instance has, as it spells them and as the app carries them. */
 private val ROLES = listOf(
     "viewer" to TenantRole.VIEWER,
     "grower" to TenantRole.GROWER,
     "lead" to TenantRole.LEAD,
-)
-
-private val SESSION = Credential.Session(
-    accessToken = "access-token",
-    refreshToken = "refresh-token",
-    accessTokenExpiresAtEpochMillis = 1_760_000_900_000L,
 )
 
 private object NeverConnectedStore : ConnectionStore {
