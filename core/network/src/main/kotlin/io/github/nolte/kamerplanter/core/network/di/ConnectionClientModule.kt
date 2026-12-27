@@ -5,6 +5,8 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import io.github.nolte.kamerplanter.core.connection.ConnectionClient
+import io.github.nolte.kamerplanter.core.network.CareOverviewClient
+import io.github.nolte.kamerplanter.core.network.NetworkCareOverviewClient
 import io.github.nolte.kamerplanter.core.network.NetworkConnectionClient
 import io.github.nolte.kamerplanter.core.network.NetworkPestDetectionClient
 import io.github.nolte.kamerplanter.core.network.NetworkPlantActionsClient
@@ -56,4 +58,9 @@ internal interface ConnectionClientModule {
     @Binds
     @Singleton
     fun bindPlantCaptureClient(impl: NetworkPlantCaptureClient): PlantCaptureClient
+
+    /** Reads the open care reminders of every plant (R-9). */
+    @Binds
+    @Singleton
+    fun bindCareOverviewClient(impl: NetworkCareOverviewClient): CareOverviewClient
 }

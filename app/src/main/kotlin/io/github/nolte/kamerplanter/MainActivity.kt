@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.Yard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -41,6 +42,7 @@ import io.github.nolte.kamerplanter.feature.plants.PlantDetailScreen
 import io.github.nolte.kamerplanter.feature.plants.PlantDetailViewModel
 import io.github.nolte.kamerplanter.feature.plants.PlantsScreen
 import io.github.nolte.kamerplanter.feature.plants.capture.PlantCaptureScreen
+import io.github.nolte.kamerplanter.feature.plants.today.TodayScreen
 import io.github.nolte.kamerplanter.feature.settings.SettingsScreen
 import io.github.nolte.kamerplanter.ui.theme.KamerplanterTheme
 import kotlinx.coroutines.flow.Flow
@@ -118,12 +120,19 @@ private const val PLANT_DETAIL_ROUTE = "plants/{${PlantDetailViewModel.PLANT_KEY
 /** Adding a plant: an action on the Plants tab, pushed so Back returns to the list (R-8). */
 private const val PLANT_CAPTURE_ROUTE = "plant-capture"
 
-/** The final top-level destinations of the app shell (requirement R1). */
+/**
+ * The top-level destinations, in the order the bar shows them.
+ *
+ * Today is first in the bar and not where the app opens: the start destination stays Capture
+ * (requirement R1 of `todays-care`), so the order here and `startDestination` below are two
+ * separate decisions.
+ */
 enum class TopLevelDestination(
     val route: String,
     @StringRes val labelRes: Int,
     val icon: ImageVector,
 ) {
+    TODAY("today", R.string.tab_today, Icons.Filled.Today),
     CAPTURE("capture", R.string.tab_capture, Icons.Filled.PhotoCamera),
     PLANTS("plants", R.string.tab_plants, Icons.Filled.Yard),
     SETTINGS("settings", R.string.tab_settings, Icons.Filled.Settings),
@@ -168,6 +177,13 @@ fun KamerplanterApp(discoveries: Flow<Unit> = emptyFlow()) {
             ) {
                 PestDetectionScreen(
                     onOpenSettings = { navController.navigateToTab(TopLevelDestination.SETTINGS) },
+                )
+            }
+            composable(TopLevelDestination.TODAY.route) {
+                TodayScreen(
+                    onOpenSettings = { navController.navigateToTab(TopLevelDestination.SETTINGS) },
+                    // Pushed onto this tab, so Back from the plant returns to what is due.
+                    onOpenPlant = { navController.navigate("plants/$it") },
                 )
             }
             plantDestinations(navController)

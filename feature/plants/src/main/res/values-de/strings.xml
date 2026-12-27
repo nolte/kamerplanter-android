@@ -228,4 +228,15 @@
     <string name="plants_add_species_not_permitted">Dein Konto darf auf dieser Instanz keine Arten anlegen, und die Art dieser Pflanze ist noch nicht im Katalog.</string>
     <string name="plants_add_species_rejected">Deine Instanz hat die Art nicht angenommen.</string>
     <string name="plants_add_species_conflict">Deine Instanz konnte diese Art nicht anlegen, weil sie mit einem vorhandenen Datensatz kollidiert. Wähle stattdessen eine Art aus dem Katalog.</string>
+
+    <!-- Today: open care reminders across all plants (R-9) -->
+    <string name="today_loading">Fällige Pflege wird geladen…</string>
+    <string name="today_section_overdue">Überfällig</string>
+    <string name="today_section_due_today">Heute fällig</string>
+    <string name="today_section_upcoming">Demnächst</string>
+    <string name="today_unnamed_plant">Unbenannte Pflanze</string>
+    <string name="today_nothing_due_title">Nichts fällig</string>
+    <string name="today_nothing_due_body">Für keine deiner Pflanzen ist eine Pflegeerinnerung offen. Zum erneuten Prüfen nach unten ziehen.</string>
+    <string name="today_not_connected_body">Verbinde die App mit deiner Kamerplanter-Instanz, um hier zu sehen, was deine Pflanzen brauchen.</string>
+    <string name="today_failed_title">Fällige Pflege konnte nicht geladen werden</string>
 </resources>

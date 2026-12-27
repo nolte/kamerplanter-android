@@ -72,14 +72,14 @@ surfaces already have.
 
 ## Test hooks
 
-- **acceptance-1** — `app/src/androidTest/.../AppLaunchTest.kt`, whose three-tab assertion becomes four with "Today" first, and gains the unchanged start destination — pending
-- **acceptance-2** — client test in `core/network/src/test` on the unfiltered dashboard mapping (all plants, section by `urgency`, order kept, no re-sort); ViewModel test on the three sections — pending
-- **acceptance-3** — instrumented screen test on an entry's rendered fields, with and without species and due date — pending
-- **acceptance-4** — instrumented screen test asserting the navigation callback with the entry's plant key, and that the action controls do not trigger it — pending
-- **acceptance-5** — mapping test feeding an unknown `reminder_type` and an unknown `urgency`, asserting both entries survive and where they land — pending
-- **acceptance-6** — ViewModel test counting loads on each show, on refresh, and on a `PlantDataChanges` signal — pending
-- **acceptance-7** — ViewModel test: a failed reload after a successful one yields the failure state, not the earlier content — pending
-- **acceptance-8** — ViewModel test on the three outcomes; instrumented screen test that they render differently — pending
+- **acceptance-1** — `app/src/androidTest/.../AppLaunchTest.kt` (`theAppLaunchesAndShowsItsFourTabs`): four tabs, "Today" first in the destination order the bar is built from, Capture selected at launch — passing
+- **acceptance-2** — `NetworkCareOverviewClientTest` (all plants, order kept, no re-sort) and `TodayViewModelTest` (three sections by `urgency`, never by date); `TodayStatesTest` on the rendered section headers — passing
+- **acceptance-3** — `TodayStatesTest`: an entry's rendered name, species, kind of care and due date, and an entry without species and date — passing
+- **acceptance-4** — `TodayStatesTest` (`tappingAnEntryOpensItsPlant`) asserting the navigation callback with the entry's plant key; there are no action controls yet, so the second half of the hook waits for F-14 — passing
+- **acceptance-5** — `NetworkCareOverviewClientTest` and `TodayViewModelTest` feeding an unknown `reminder_type` and an unknown `urgency`; `TodayStatesTest` on the neutral label — passing
+- **acceptance-6** — `TodayViewModelTest` counting loads on each show, on refresh, and on a `PlantDataChanges` signal, including one that arrives while an answer is in flight — passing
+- **acceptance-7** — `TodayViewModelTest`: a failed reload after a successful one yields the failure state, not the earlier content — passing
+- **acceptance-8** — `TodayViewModelTest` on the outcomes; `TodayStatesTest` (`theStatesWithoutAListDoNotReadTheSame`) that they render differently and which of them offer a retry — passing
 
 ## Consistency notes
 
@@ -139,6 +139,21 @@ change elsewhere in the app — goes beyond R7; it follows what the plant list d
 **Module — settled by the operator on 2026-12-27.** The view lives in `feature/plants/`, in a
 sub-package of its own, because the care labels, the state vocabulary and the navigation to
 the plant page are module-private there. No new Gradle module is added.
+
+**Deviation, recorded 2026-12-27 — built outside a sprint.** The operator asked for this
+feature to be implemented while it is `draft` and `sprint: null`. The feature spec has no path
+for that: `ready → in_progress` needs a sprint, and R-9 cannot be given one while the mission's
+stabilisation gate holds (see the deviation recorded in `project/roadmap.md`). `status` is
+therefore left as it was rather than moved by hand; the test hooks above record what exists.
+
+**Design decisions, recorded 2026-12-27.** Nothing is written, so there is no write strategy.
+Nothing is cached: the view shows only what the instance answered to the current question, a
+reload keeps the list on screen — marked as refreshing only when the user pulled for it — and a failed reload replaces it
+with the failure (acceptance-7). No input is taken. No notification is posted — R-11 owns
+that. The three readers of the dashboard now share one parser and one route declaration
+(`PlantMapping.kt`), and the view has a client of its own (`CareOverviewClient`) because for
+it the dashboard is the answer rather than enrichment. Urgency is read from the instance's
+string — `overdue`, `due_today`, anything else — and never from the date.
 
 ## Risks
 
