@@ -7,6 +7,7 @@ import io.github.nolte.kamerplanter.core.connection.ConnectionStore
 import io.github.nolte.kamerplanter.core.connection.Credential
 import io.github.nolte.kamerplanter.core.connection.InMemoryCredentialStore
 import io.github.nolte.kamerplanter.core.connection.Tenant
+import io.github.nolte.kamerplanter.core.connection.TenantRole
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -84,14 +85,107 @@ class NetworkConnectionClientTest {
     private fun enqueueHealth(mode: String = "full") =
         enqueueJson("""{"status":"healthy","version":"1.0.0","mode":"$mode"}""")
 
-    private fun enqueueTenants() =
+    private fun enqueueTenants(role: String = "lead") =
         enqueueJson(
             """[{"key":"t1","slug":"demo","name":"Demo garden","description":null,
-               "is_active":true,"role":"lead","tenant_type":"personal"}]""",
+               "is_active":true,"role":"$role","tenant_type":"personal"}]""",
         )
+
+    private fun enqueueProfile() =
+        enqueueJson(
+            """{"key":"u1","email":"gardener@example.org","display_name":"Gardener",
+               "email_verified":true,"is_active":true,"created_at":null,"last_login_at":null,
+               "avatar_url":null,"locale":"de"}""",
+        )
+
+    private fun enqueueKeyScope(role: String) =
+        enqueueJson(
+            """{"display_name":"CI robot","service_account_key":"sa1",
+               "tenants":[{"tenant_key":"t1","tenant_slug":"demo","role":"$role",
+               "mcp_permissions":[]}]}""",
+        )
+
+    private fun ConnectionResult.roles(): List<TenantRole?> =
+        (this as ConnectionResult.Verified).tenants.map(Tenant::role)
 
     private fun requestsMade(): List<RecordedRequest> =
         List(server.requestCount) { server.takeRequest() }
+
+    // --- tenant role (#12) --------------------------------------------------------------
+
+    /**
+     * The role arrives beside every tenant the app already reads, and used to be dropped on
+     * the floor — which is why the plant page offered a viewer the diary's write actions.
+     * One test per route the role can arrive on, each over every role the instance has.
+     */
+    @Test
+    fun `light mode keeps the role the tenant listing reports`() = runTest {
+        ROLES.forEach { (wire, role) ->
+            enqueueHealth(mode = "light")
+            enqueueTenants(role = wire)
+
+            assertEquals(listOf(role), client.connect(ConnectionRequest.LightMode(baseUrl())).roles())
+        }
+    }
+
+    @Test
+    fun `pairing keeps the role the tenant listing reports`() = runTest {
+        ROLES.forEach { (wire, role) ->
+            enqueueHealth()
+            enqueueJson("""{"access_token":"at-1","refresh_token":"rt-1","expires_in":900}""")
+            enqueueProfile()
+            enqueueTenants(role = wire)
+
+            val result = client.connect(ConnectionRequest.QrPairing(baseUrl(), code = "ABC123"))
+
+            assertEquals(listOf(role), result.roles())
+        }
+    }
+
+    /** The scope route names the role as a free string, not as the listing's enum. */
+    @Test
+    fun `an api key keeps the role its own scope reports`() = runTest {
+        ROLES.forEach { (wire, role) ->
+            enqueueHealth()
+            // The listing says lead throughout: the scope answered, so the scope's role wins.
+            enqueueTenants(role = "lead")
+            enqueueKeyScope(role = wire)
+            enqueueProfile()
+
+            val result = client.connect(ConnectionRequest.ApiKey(baseUrl(), key = "kp_sk_secret"))
+
+            assertEquals(listOf(role), result.roles())
+        }
+    }
+
+    @Test
+    fun `an api key without a scope route keeps the role the tenant listing reports`() = runTest {
+        enqueueHealth()
+        enqueueTenants(role = "viewer")
+        enqueueJson("""{"detail":"not found"}""", code = 404)
+        enqueueProfile()
+
+        val result = client.connect(ConnectionRequest.ApiKey(baseUrl(), key = "kp_sk_secret"))
+
+        assertEquals(listOf(TenantRole.VIEWER), result.roles())
+    }
+
+    /**
+     * Unknown, not a guess. A role this build cannot read must not be mapped onto the nearest
+     * one it can: reading "editor" as a viewer would take the diary away from someone who has
+     * it, and reading it as a lead would offer a delete the instance then refuses.
+     */
+    @Test
+    fun `a role this build does not know is carried as unknown`() = runTest {
+        enqueueHealth()
+        enqueueTenants(role = "lead")
+        enqueueKeyScope(role = "editor")
+        enqueueProfile()
+
+        val result = client.connect(ConnectionRequest.ApiKey(baseUrl(), key = "kp_sk_secret"))
+
+        assertEquals(listOf<TenantRole?>(null), result.roles())
+    }
 
     // --- light mode -------------------------------------------------------------------
 
@@ -112,7 +206,7 @@ class NetworkConnectionClientTest {
 
         val verified = result as ConnectionResult.Verified
         assertEquals(Credential.None, verified.credential)
-        assertEquals(listOf(Tenant(slug = "demo", displayName = "Demo garden")), verified.tenants)
+        assertEquals(listOf(Tenant("demo", "Demo garden", TenantRole.LEAD)), verified.tenants)
         assertNull(verified.identity)
     }
 
@@ -180,7 +274,7 @@ class NetworkConnectionClientTest {
 
         val verified = result as ConnectionResult.Verified
         assertEquals("gardener@example.org", verified.identity)
-        assertEquals(listOf(Tenant(slug = "demo", displayName = "Demo garden")), verified.tenants)
+        assertEquals(listOf(Tenant("demo", "Demo garden", TenantRole.LEAD)), verified.tenants)
         assertEquals(
             Credential.Session(
                 accessToken = "at-1",
@@ -350,7 +444,7 @@ class NetworkConnectionClientTest {
         val result = client.connect(ConnectionRequest.ApiKey(baseUrl(), key = "kp_sk_secret"))
 
         val verified = result as ConnectionResult.Verified
-        assertEquals(listOf(Tenant(slug = "demo", displayName = "Demo garden")), verified.tenants)
+        assertEquals(listOf(Tenant("demo", "Demo garden", TenantRole.LEAD)), verified.tenants)
     }
 
     /**
@@ -452,7 +546,7 @@ class NetworkConnectionClientTest {
         val result = client.connect(ConnectionRequest.ApiKey(baseUrl(), key = "kp_sk_secret"))
 
         val verified = result as ConnectionResult.Verified
-        assertEquals(listOf(Tenant(slug = "demo", displayName = "Demo garden")), verified.tenants)
+        assertEquals(listOf(Tenant("demo", "Demo garden", TenantRole.LEAD)), verified.tenants)
         // Pinned by path, not by position: the canned responses are matched to calls purely
         // by order, so reordering the client's calls would otherwise keep this green while
         // handing each response to the wrong request.
@@ -685,6 +779,13 @@ class NetworkConnectionClientTest {
  * the client's fixed clock, so the still-valid path is what these tests exercise; the
  * expired-token renewal has its own test with its own expiry.
  */
+/** Every role the instance has, as it spells them and as the app carries them. */
+private val ROLES = listOf(
+    "viewer" to TenantRole.VIEWER,
+    "grower" to TenantRole.GROWER,
+    "lead" to TenantRole.LEAD,
+)
+
 private val SESSION = Credential.Session(
     accessToken = "access-token",
     refreshToken = "refresh-token",

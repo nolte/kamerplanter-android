@@ -14,6 +14,7 @@ import io.github.nolte.kamerplanter.core.connection.InMemoryCredentialStore
 import io.github.nolte.kamerplanter.core.connection.PayloadRefusal
 import io.github.nolte.kamerplanter.core.connection.PendingDiscovery
 import io.github.nolte.kamerplanter.core.connection.Tenant
+import io.github.nolte.kamerplanter.core.connection.TenantRole
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -303,6 +304,42 @@ class SettingsViewModelTest {
         val expected = connection.copy(tenantSlug = "greenhouse")
         assertEquals(ConnectionState.Connected(expected), viewModel.state.value)
         assertEquals(expected, store.saved)
+    }
+
+    /**
+     * A role is per tenant, so the one stored has to be the picked tenant's — not the first
+     * tenant's, and not whichever the instance listed last (#12).
+     */
+    @Test
+    fun `the role stored is the role held in the tenant the user picked`() = runTest(dispatcher) {
+        val tenants = listOf(
+            Tenant("balcony", role = TenantRole.LEAD),
+            Tenant("greenhouse", role = TenantRole.VIEWER),
+        )
+        val store = FakeConnectionStore()
+        val viewModel = viewModel(client = StubConnectionClient(verified(tenants)), store = store)
+
+        viewModel.startConnecting(ConnectionMethod.QR_PAIRING)
+        viewModel.onQrDetected(validQr)
+        advanceUntilIdle()
+        viewModel.selectTenant(tenants[1])
+        advanceUntilIdle()
+
+        assertEquals("greenhouse", store.saved?.tenantSlug)
+        assertEquals(TenantRole.VIEWER, store.saved?.tenantRole)
+    }
+
+    @Test
+    fun `a single tenant's role is stored with the connection`() = runTest(dispatcher) {
+        val store = FakeConnectionStore()
+        val only = listOf(Tenant("balcony", role = TenantRole.GROWER))
+        val viewModel = viewModel(client = StubConnectionClient(verified(only)), store = store)
+
+        viewModel.startConnecting(ConnectionMethod.QR_PAIRING)
+        viewModel.onQrDetected(validQr)
+        advanceUntilIdle()
+
+        assertEquals(TenantRole.GROWER, store.saved?.tenantRole)
     }
 
     @Test

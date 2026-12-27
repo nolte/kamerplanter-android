@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.nolte.kamerplanter.core.camera.JpegDownscale
+import io.github.nolte.kamerplanter.core.connection.ConnectionStore
 import io.github.nolte.kamerplanter.core.network.ActionOutcome
 import io.github.nolte.kamerplanter.core.network.AuthenticatedImageClient
 import io.github.nolte.kamerplanter.core.network.CareAction
@@ -103,6 +104,11 @@ data class PlantDetailUiState(
     @StringRes val actionRefusal: Int? = null,
     /** A completed action, for the confirmation the user needs in order to stop pressing. */
     val actionDone: PlantAction? = null,
+    /**
+     * Which diary writes this reader's role is worth offering (#12). Everything until the
+     * connection says otherwise, which is also what an unknown role gets.
+     */
+    val diaryPermissions: DiaryPermissions = diaryPermissionsFor(null),
 ) {
 
     /** The plant, once it is known. */
@@ -165,6 +171,11 @@ class PlantDetailViewModel @Inject constructor(
      */
     camera: MicroscopeCamera,
     changes: PlantDataChanges,
+    /**
+     * Read for one thing: the role held in the connected tenant, which decides the diary
+     * actions worth offering. It is stored with the connection, so this costs no request.
+     */
+    connections: ConnectionStore,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -209,6 +220,13 @@ class PlantDetailViewModel @Inject constructor(
 
     init {
         load()
+        // Followed rather than read once: reconnecting with another role is the one way the
+        // role changes, and a page left open across it must not keep the old one's buttons.
+        viewModelScope.launch {
+            connections.connection.collect { connection ->
+                _state.update { it.copy(diaryPermissions = diaryPermissionsFor(connection?.tenantRole)) }
+            }
+        }
         // What a write elsewhere changed, this page has to show. Only the sections a write can
         // touch are reloaded: a pest check adds to the checks and the care state, and keeping
         // its frame with the plant adds to the photos (F-3). The master data is the same as it

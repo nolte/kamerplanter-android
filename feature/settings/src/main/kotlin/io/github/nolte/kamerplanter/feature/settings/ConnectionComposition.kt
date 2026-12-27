@@ -11,6 +11,9 @@ import io.github.nolte.kamerplanter.core.connection.maskSecret
  * an unscoped credential is not a connection (R15), and the caller turns that into a
  * failure rather than persisting half of one.
  *
+ * The tenant's role travels with it: the one stored is the role of the tenant adopted, which
+ * for a user choosing between several is the one they picked.
+ *
  * Light mode needs a tenant like the other two, and returns `null` without one. It ignores
  * the identity — an instance without accounts has none to report.
  *
@@ -25,9 +28,9 @@ internal fun ConnectionRequest.connectionFor(
     belowVersionFloor: Boolean = false,
 ): Connection? = when (this) {
     is ConnectionRequest.QrPairing ->
-        tenant?.let { Connection.QrPairing(baseUrl, it.slug, identity, belowVersionFloor) }
+        tenant?.let { Connection.QrPairing(baseUrl, it.slug, identity, belowVersionFloor, it.role) }
     is ConnectionRequest.ApiKey ->
-        tenant?.let { Connection.ApiKey(baseUrl, it.slug, maskSecret(key), identity, belowVersionFloor) }
+        tenant?.let { Connection.ApiKey(baseUrl, it.slug, maskSecret(key), identity, belowVersionFloor, it.role) }
     is ConnectionRequest.LightMode ->
-        tenant?.let { Connection.LightMode(baseUrl, it.slug, belowVersionFloor) }
+        tenant?.let { Connection.LightMode(baseUrl, it.slug, belowVersionFloor, it.role) }
 }

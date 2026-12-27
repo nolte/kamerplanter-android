@@ -61,14 +61,11 @@ class PlantDatesTest {
             startedAt = "2026-07-10T14:33:33.917380Z",
             endedAt = "2026-08-14T13:22:45.710215Z",
         )
+        val store = FakeConnectionStore(
+            Connection.ApiKey(baseUrl = "https://x", tenantSlug = "demo", keyHint = "…x"),
+        )
         val model = PlantDetailViewModel(
-            imageClient = AuthenticatedImageClient(
-                OkHttpClient(),
-                InMemoryCredentialStore(),
-                FakeConnectionStore(
-                    Connection.ApiKey(baseUrl = "https://x", tenantSlug = "demo", keyHint = "…x"),
-                ),
-            ),
+            imageClient = AuthenticatedImageClient(OkHttpClient(), InMemoryCredentialStore(), store),
             sources = PlantPageSources(
                 page = FakePageClient(
                     detail = plantDetail(
@@ -92,6 +89,7 @@ class PlantDatesTest {
             ),
             camera = FakeCamera(),
             changes = PlantDataChanges(),
+            connections = store,
             savedStateHandle = SavedStateHandle(
                 mapOf(PlantDetailViewModel.PLANT_KEY_ARG to "p1"),
             ),

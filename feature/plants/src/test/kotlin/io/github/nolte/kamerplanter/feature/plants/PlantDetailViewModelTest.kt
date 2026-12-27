@@ -6,6 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import io.github.nolte.kamerplanter.core.connection.Connection
 import io.github.nolte.kamerplanter.core.connection.FakeConnectionStore
 import io.github.nolte.kamerplanter.core.connection.InMemoryCredentialStore
+import io.github.nolte.kamerplanter.core.connection.TenantRole
 import io.github.nolte.kamerplanter.core.network.ActionOutcome
 import io.github.nolte.kamerplanter.core.network.AuthenticatedImageClient
 import io.github.nolte.kamerplanter.core.network.CareAction
@@ -78,17 +79,74 @@ class PlantDetailViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(): PlantDetailViewModel {
-        val store = FakeConnectionStore(
-            Connection.ApiKey(baseUrl = "https://x", tenantSlug = "demo", keyHint = "…x"),
-        )
+    private fun viewModel(
+        store: FakeConnectionStore = FakeConnectionStore(connectedAs(role = null)),
+    ): PlantDetailViewModel {
         return PlantDetailViewModel(
             imageClient = AuthenticatedImageClient(OkHttpClient(), InMemoryCredentialStore(), store),
             sources = PlantPageSources(page = page, actions = actions, detections = detections),
             camera = FakeCamera(),
             changes = changes,
+            connections = store,
             savedStateHandle = SavedStateHandle(mapOf(PlantDetailViewModel.PLANT_KEY_ARG to "p1")),
         )
+    }
+
+    private fun connectedAs(role: TenantRole?) =
+        Connection.ApiKey(baseUrl = "https://x", tenantSlug = "demo", keyHint = "…x", tenantRole = role)
+
+    /**
+     * #12: the page offers the diary actions the connected role has, and no others. The rule
+     * itself is pinned in `DiaryPermissionsTest`; this is that the page is actually wired to
+     * the connection's role, per role, rather than to a constant.
+     */
+    @Test
+    fun `the diary actions offered follow the connected role`() = runTest(dispatcher) {
+        listOf(TenantRole.VIEWER, TenantRole.GROWER, TenantRole.LEAD, null).forEach { role ->
+            val model = viewModel(FakeConnectionStore(connectedAs(role)))
+            advanceUntilIdle()
+
+            assertEquals(diaryPermissionsFor(role), model.state.value.diaryPermissions)
+        }
+    }
+
+    @Test
+    fun `a viewer is offered no diary write, and still sees the diary`() = runTest(dispatcher) {
+        val model = viewModel(FakeConnectionStore(connectedAs(TenantRole.VIEWER)))
+        advanceUntilIdle()
+
+        val state = model.state.value
+        assertEquals(1, state.diary.valueOrNull?.size)
+        assertFalse(state.diaryPermissions.canCompose)
+        assertFalse(state.diaryPermissions.canEdit)
+        assertFalse(state.diaryPermissions.canDelete)
+    }
+
+    /** A connection from before the role was kept: everything offered, as it always was. */
+    @Test
+    fun `an unknown role is offered everything`() = runTest(dispatcher) {
+        val model = viewModel(FakeConnectionStore(connectedAs(role = null)))
+        advanceUntilIdle()
+
+        val offered = model.state.value.diaryPermissions
+        assertTrue(offered.canCompose)
+        assertTrue(offered.canEdit)
+        assertTrue(offered.canDelete)
+    }
+
+    /** Reconnecting is how a role changes, and an open page has to follow it. */
+    @Test
+    fun `reconnecting with another role changes what is offered`() = runTest(dispatcher) {
+        val store = FakeConnectionStore(connectedAs(TenantRole.LEAD))
+        val model = viewModel(store)
+        advanceUntilIdle()
+        assertTrue(model.state.value.diaryPermissions.canDelete)
+
+        store.set(connectedAs(TenantRole.GROWER))
+        advanceUntilIdle()
+
+        assertFalse(model.state.value.diaryPermissions.canDelete)
+        assertTrue(model.state.value.diaryPermissions.canEdit)
     }
 
     @Test
