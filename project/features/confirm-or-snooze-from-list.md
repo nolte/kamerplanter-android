@@ -97,12 +97,11 @@ unreachable, unauthorised, not-permitted and "no open reminder" (a 400 on confir
 `NetworkPlantActionsClient.kt:230-232`). The draft folded all four into "put it back".
 acceptance-7 now names the first three; acceptance-8 handles the fourth, which is the case
 where the same reminder was confirmed on the plant page while a confirm was held here.
-acceptance-8 goes beyond R13's wording and was not put to the user — see Open questions.
+acceptance-8 goes beyond R13's wording; the operator confirmed it on 2026-12-27.
 
 **A second action inside the delay — `proceed`.** Unestablished in the requirement artefact:
 it does not say what happens to a held action when another entry is acted on. acceptance-6
-settles it the way a single "Undo" bar implies; it was not put to the user — see Open
-questions.
+settles it the way a single "Undo" bar implies; the operator confirmed it on 2026-12-27.
 
 **Snooze reach — `revisit-after`.** Unestablished: whether the instance accepts a snooze for
 an upcoming reminder — its route description says "a due care reminder" — or for a kind the
@@ -129,8 +128,5 @@ user for this list and not a reason to align the other two.
 
 ## Open questions
 
-- acceptance-6 and acceptance-8 are the reviewer-prompted answers to two cases the
-  elicitation did not cover. Both want the operator's confirmation before this feature
-  leaves `draft`.
 - Does the instance accept a snooze for an upcoming reminder? If not, upcoming entries
   should not offer the control.

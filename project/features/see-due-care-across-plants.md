@@ -61,7 +61,7 @@ surfaces already have.
 
 ## Acceptance criteria
 
-- [ ] **acceptance-1** The bottom bar carries a fourth destination, "Today", and the app still opens on the destination it opened on before.
+- [ ] **acceptance-1** The bottom bar carries a fourth destination, "Today", as its first entry, and the app still opens on the destination it opened on before.
 - [ ] **acceptance-2** The Today view lists the open care reminders of all plants in three sections — overdue, due today, upcoming — taken from the urgency the instance reports and in the instance's order, and shows no tasks.
 - [ ] **acceptance-3** Each entry shows the plant's name, its species where the instance supplies one, the kind of care, and the due date where there is one, and no photo.
 - [ ] **acceptance-4** Tapping an entry outside its action controls opens that plant's detail screen.
@@ -72,7 +72,7 @@ surfaces already have.
 
 ## Test hooks
 
-- **acceptance-1** — `app/src/androidTest/.../AppLaunchTest.kt`, whose three-tab assertion becomes four and gains the unchanged start destination — pending
+- **acceptance-1** — `app/src/androidTest/.../AppLaunchTest.kt`, whose three-tab assertion becomes four with "Today" first, and gains the unchanged start destination — pending
 - **acceptance-2** — client test in `core/network/src/test` on the unfiltered dashboard mapping (all plants, section by `urgency`, order kept, no re-sort); ViewModel test on the three sections — pending
 - **acceptance-3** — instrumented screen test on an entry's rendered fields, with and without species and due date — pending
 - **acceptance-4** — instrumented screen test asserting the navigation callback with the entry's plant key, and that the action controls do not trigger it — pending
@@ -100,8 +100,8 @@ and hide which half failed.
 `project/requirements/app-shell-scaffold.md:57-59` says "exactly three top-level
 destinations", `MainActivity.kt:121` calls them final, and `AppLaunchTest` is named for
 three. The later confirmed requirement (`todays-care.md` R1) is the newer decision and wins;
-acceptance-1's hook names the test that would otherwise keep asserting three. Where the
-fourth entry sits in the order is unestablished — see Open questions.
+acceptance-1's hook names the test that would otherwise keep asserting three. The
+fourth entry's position was settled by the operator on 2026-12-27: first in the bar.
 
 **Drift against the roadmap body — `proceed`.** Established at review time: R-9's body named
 tasks and read `coarse`. It was rewritten from the requirement artefact and promoted to
@@ -136,6 +136,8 @@ shown" rather than "when opened".
 
 ## Risks
 
+- "Today" is the first bar entry but not where the app opens; the start destination stays
+  on Capture by the operator's decision. A user may expect the first entry to be the start.
 - A second copy of the dashboard mapping is where the list, the plant page and Today start
   disagreeing; `PlantMapping.kt` warns of exactly that. Widening the shared mapper is the
   safer route than a third reader.
@@ -146,7 +148,6 @@ shown" rather than "when opened".
 
 ## Open questions
 
-- Where does "Today" sit among the four bar entries? Not asked during elicitation.
 - Which module holds the view — `feature/plants/`, where the labels and states live, or a
   new feature module? CLAUDE.md's module list would gain an entry in the second case.
 - What does the dashboard route answer on a light-mode or older instance, and should that

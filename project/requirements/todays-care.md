@@ -63,8 +63,8 @@ both.
 ### The view
 
 - **R1** — The app SHALL offer a "Today" destination as a fourth entry in the bottom
-  navigation bar; the app's start destination SHALL remain unchanged.
-  - _dimension_: `functional` · _status_: `confirmed` · _source_: Q4 = "Eigener Bereich, Start bleibt"
+  navigation bar, placed first; the app's start destination SHALL remain unchanged.
+  - _dimension_: `functional` · _status_: `confirmed` · _source_: Q4 = "Eigener Bereich, Start bleibt"; follow-up = "Heute an erster Stelle in der Leiste"
 - **R2** — WHEN the Today view is opened, the app SHALL load the open care reminders from
   `GET /api/v1/t/{tenant_slug}/care-reminders/dashboard` and show only care reminders, no
   tasks.
@@ -146,12 +146,14 @@ both.
   the dashboard route at all was not checked. The plant detail screen already reads the
   same route, so the app's existing handling there is the precedent.
   - _status_: `assumed`
-- **Found by the consistency check of F-13 and F-14, not asked during elicitation.** Where
-  "Today" sits among the four bar entries; what happens to a held action when a second
-  entry is acted on (F-14 acceptance-6 sends the first at once); what happens when the
-  instance no longer has the reminder open (F-14 acceptance-8 reloads instead of restoring);
-  where a reminder with an unknown urgency is listed (F-13 acceptance-5: the last section);
-  and whether an upcoming reminder can be snoozed at all.
+- **Found by the consistency check of F-13 and F-14, confirmed by the user afterwards**
+  (2026-12-27, "passt"): a held action is sent at once when a second entry is acted on
+  (F-14 acceptance-6); a reminder the instance no longer has open reloads the list instead
+  of being restored (F-14 acceptance-8); a reminder with an unknown urgency is listed in
+  the last section (F-13 acceptance-5); a refused credential is its own state pointing to
+  Settings (F-13 acceptance-8).
+- **Whether an upcoming reminder can be snoozed at all** is unestablished; it needs a test
+  instance.
   - _status_: `assumed`
 - **R1 supersedes an earlier requirement.** `app-shell-scaffold.md` records "exactly three
   top-level destinations". R1 is the later confirmed decision; the older artefact was not
