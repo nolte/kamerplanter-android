@@ -187,6 +187,26 @@
       matchManagers: ['github-actions'],
     },
     {
+      // The JDK the CI job runs on stays on its current major until detekt can run on the
+      // next one. detekt 1.23.8 fails on JDK 25 twice over: it rejects `--jvm-target 25`,
+      // and with the target pinned to 17 its embedded Kotlin compiler cannot parse the
+      // runtime's version string (`IllegalArgumentException: 25.0.5.1`). No setting gets
+      // past the second, so the update is red by construction (#85). detekt 2.0 is tested
+      // against JDK 25; drop this rule when the build has moved to it.
+      //
+      // Scoped to majors rather than disabled outright: `java-version` holds a bare major,
+      // so majors are the only updates this dependency has — but should the pin ever gain
+      // a minor, those updates are still wanted.
+      //
+      // A JDK major is also not a CI-only change here. CLAUDE.md, the README, the
+      // getting-started pages and the dev container all name the same JDK, and a pull
+      // request that moves ci.yml alone leaves them describing a toolchain CI no longer uses.
+      matchManagers: ['github-actions'],
+      matchDepNames: ['java-jdk'],
+      matchUpdateTypes: ['major'],
+      enabled: false,
+    },
+    {
       // Touches no application code, but deliberately NOT automerged: `task lint` drives
       // Gradle directly and pre-commit only ever runs as a local git hook, so a hook bump
       // reaches no check in CI at all. The mkdocs half is covered by the `Docs build` job
