@@ -29,6 +29,19 @@ has run for it. `fine` means near-term, and near-term means understood, which is
 through R-7 sit at `coarse` or `backlog`.
 -->
 
+<!--
+Recorded state, 2026-12-27. R-3 through R-6 read `proposed` although their work has shipped,
+and that is deliberate rather than stale. The mission spec's stabilisation gate forbids a
+post-MVP item (`mvp: false`) from going `active` while `mvp_status` is `defining`, so the
+status cannot follow the code until the MVP (R-1 plus R-2) is stabilised. What shipped:
+R-3 — 16 KB-aligned UVC libraries, issue #14 via #19 (its description below still states the
+problem as it was); R-4 — the plant list and its filters, issue #9 still open on its last
+criterion; R-5 — the detail screen, issue #11 via #44; R-6 — diary create, edit, delete and
+photos via #37 and #45, issue #12 still open until its write criteria are verified against a
+test instance. None of the four has a feature file. R-8 is `active` under the same gate
+without a recorded override; that predates this note and is left for the operator to settle.
+-->
+
 ### R-1 — Connect the app to a self-hosted kamerplanter instance
 
 ```yaml
@@ -188,3 +201,66 @@ what let it reach `fine` without further elicitation. Decomposed into
 when the manual route shipped from issue #50 ahead of any sprint — the same way sprint 2's
 subject did. Needs R-1's generated API client, and sits beside R-4 and R-5, which show
 plants but cannot create one.
+
+### R-9 — See today's care across all plants and tick it off
+
+```yaml
+id: R-9
+title: See today's care across all plants and tick it off
+detail: coarse
+outcomes: [O-3]
+target_sprint: null
+mvp: false
+status: proposed
+```
+
+One screen gathers every due task and care reminder across the user's plants, ordered by
+urgency, and each can be confirmed from there instead of opening the plants one by one.
+Backed by the instance's task and care-reminder endpoints; requirements not yet elicited.
+
+### R-10 — Log watering and feeding where it happens
+
+```yaml
+id: R-10
+title: Log watering and feeding where it happens
+detail: coarse
+outcomes: [O-4]
+target_sprint: null
+mvp: false
+status: proposed
+```
+
+Standing at the plant, the user records a watering or a feeding — amount, fertiliser, and
+EC/pH where measured — so the instance's history reflects what was actually done. O-4 is the
+closest existing outcome (recording at the plant); whether it needs its own is open.
+
+### R-11 — Be reminded when care is due
+
+```yaml
+id: R-11
+title: Be reminded when care is due
+detail: coarse
+outcomes: [O-3]
+target_sprint: null
+mvp: false
+status: proposed
+```
+
+The phone notifies the user when a plant needs attention, without the app being open. How a
+self-hosted instance reaches the device — periodic polling or a push service — is an open
+architecture decision that requirements elicitation has to settle first.
+
+### R-12 — Change a plant's phase and its details from the phone
+
+```yaml
+id: R-12
+title: Change a plant's phase and its details from the phone
+detail: coarse
+outcomes: [O-3]
+target_sprint: null
+mvp: false
+status: proposed
+```
+
+The detail screen stops being read-only for master data: the user moves a plant to its next
+growth phase, corrects its details, or removes it. Sits on the surface R-5 delivers.
