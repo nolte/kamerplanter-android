@@ -95,12 +95,16 @@ detail: coarse
 outcomes: [O-6]
 target_sprint: null
 mvp: false
-status: proposed
+status: active
 ```
 
 The UVC native libraries are aligned for 4 KB memory pages, so Android 15+ shows a
 page-size warning over the app and a Play release would be rejected. Independent of every
 other item in the queue.
+
+`active` since 2026-12-27, set from the record rather than from a sprint: the 16 KB-aligned
+libraries shipped from issue #14 via #19 (`776f9da`). It cannot reach `done` here — that
+transition needs spawned features and a closed sprint, and this item has neither.
 
 ### R-4 — See your plants as a filterable list
 
@@ -111,11 +115,15 @@ detail: coarse
 outcomes: [O-3]
 target_sprint: null
 mvp: false
-status: proposed
+status: active
 ```
 
 Each plant appears with a photo, its name, species and location, and the ones with open
 care actions are visibly flagged so the list answers "what needs me today" at a glance.
+
+`active` since 2026-12-27, set from the record rather than from a sprint: the list and its
+filters are in `feature/plants/`. Issue #9 is still open on its last acceptance criterion, and
+the item has no feature file, so `done` is not reachable yet.
 
 ### R-5 — Open one plant for its full picture
 
@@ -126,7 +134,7 @@ detail: coarse
 outcomes: [O-3]
 target_sprint: null
 mvp: false
-status: proposed
+status: active
 ```
 
 Master data, growth phase, open care actions, photos and recent entries gathered in one
@@ -134,6 +142,10 @@ screen, which is also where a pest check gets bound to that particular plant. Th
 carries requirement R24 from `project/requirements/pest-detection.md` — the per-plant
 detection history — which moved here on 2026-08-13 because it needs this surface and could
 not be verified from R-2 without deadlocking it.
+
+`active` since 2026-12-27, set from the record rather than from a sprint: the detail screen
+shipped from issue #11 via #44 (`3322321`). The item has no feature file and no closed sprint,
+so `done` is not reachable yet.
 
 ### R-6 — Record what you saw, with photographs
 
@@ -144,10 +156,14 @@ detail: backlog
 outcomes: [O-4]
 target_sprint: null
 mvp: false
-status: proposed
+status: active
 ```
 
 Diary entries carrying photos from either camera, still readable and editable weeks later.
+
+`active` since 2026-12-27, set from the record rather than from a sprint: diary create, edit,
+delete and photos shipped via #37 and #45. Issue #12 is still open — its write criteria are
+not yet verified against a test instance — and the item has no feature file.
 
 ### R-7 — Open the app straight from an instance link
 
@@ -188,3 +204,66 @@ what let it reach `fine` without further elicitation. Decomposed into
 when the manual route shipped from issue #50 ahead of any sprint — the same way sprint 2's
 subject did. Needs R-1's generated API client, and sits beside R-4 and R-5, which show
 plants but cannot create one.
+
+### R-9 — See today's care across all plants and tick it off
+
+```yaml
+id: R-9
+title: See today's care across all plants and tick it off
+detail: coarse
+outcomes: [O-3]
+target_sprint: null
+mvp: false
+status: proposed
+```
+
+One screen gathers every due task and care reminder across the user's plants, ordered by
+urgency, and each can be confirmed from there instead of opening the plants one by one.
+Backed by the instance's task and care-reminder endpoints; requirements not yet elicited.
+
+### R-10 — Log watering and feeding where it happens
+
+```yaml
+id: R-10
+title: Log watering and feeding where it happens
+detail: coarse
+outcomes: [O-4]
+target_sprint: null
+mvp: false
+status: proposed
+```
+
+Standing at the plant, the user records a watering or a feeding — amount, fertiliser, and
+EC/pH where measured — so the instance's history reflects what was actually done. O-4 is the
+closest existing outcome (recording at the plant); whether it needs its own is open.
+
+### R-11 — Be reminded when care is due
+
+```yaml
+id: R-11
+title: Be reminded when care is due
+detail: coarse
+outcomes: [O-3]
+target_sprint: null
+mvp: false
+status: proposed
+```
+
+The phone notifies the user when a plant needs attention, without the app being open. How a
+self-hosted instance reaches the device — periodic polling or a push service — is an open
+architecture decision that requirements elicitation has to settle first.
+
+### R-12 — Change a plant's phase and its details from the phone
+
+```yaml
+id: R-12
+title: Change a plant's phase and its details from the phone
+detail: coarse
+outcomes: [O-3]
+target_sprint: null
+mvp: false
+status: proposed
+```
+
+The detail screen stops being read-only for master data: the user moves a plant to its next
+growth phase, corrects its details, or removes it. Sits on the surface R-5 delivers.
