@@ -96,18 +96,22 @@ class TodayViewModel @Inject constructor(
      */
     private fun reload(supersede: Boolean, visibly: Boolean) {
         if (!connected || credentialWasRejected()) return
+        // Marked before anything else can return: a pull that meets a load already running
+        // still has to show that something is happening, and that load clears the mark.
+        if (visibly) {
+            when (val shown = _state.value) {
+                is TodayState.Content -> _state.value = shown.copy(refreshing = true)
+                is TodayState.NothingDue -> _state.value = shown.copy(refreshing = true)
+                else -> Unit
+            }
+        }
         if (loading?.isActive == true) {
             if (!supersede) return
             loading?.cancel()
         }
-        when (val shown = _state.value) {
-            is TodayState.Content -> if (visibly) _state.value = shown.copy(refreshing = true)
-            is TodayState.NothingDue -> if (visibly) _state.value = shown.copy(refreshing = true)
-            // A failure page with a request quietly running behind it would offer a retry
-            // for something already being retried.
-            is TodayState.Failed -> _state.value = TodayState.Loading
-            TodayState.Loading, TodayState.NotConnected -> Unit
-        }
+        // A failure page with a request quietly running behind it would offer a retry for
+        // something already being retried.
+        if (_state.value is TodayState.Failed) _state.value = TodayState.Loading
         load()
     }
 

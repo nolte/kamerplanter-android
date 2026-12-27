@@ -151,6 +151,7 @@ class NetworkCareOverviewClientTest {
     fun `drops only the entry it cannot read`() = runTest {
         answer(
             """[{"plant_name":"no key","reminder_type":"watering","urgency":"overdue"},
+                {"plant_key":"","plant_name":"blank key","reminder_type":"watering","urgency":"overdue"},
                 "not an object",
                 {"plant_key":"p2","plant_name":"B","reminder_type":"watering","urgency":"overdue"}]""",
         )

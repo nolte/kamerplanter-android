@@ -30,7 +30,9 @@ import retrofit2.http.Path
  */
 internal fun JsonElement.asDueCare(): DueCare? {
     val fields = this as? JsonObject ?: return null
-    val plantKey = fields.text("plant_key") ?: return null
+    // Blank is as unusable as missing: the key addresses the plant, and a row that opens
+    // "no plant" is a row that crashes the navigation it was tapped for.
+    val plantKey = fields.text("plant_key")?.takeIf { it.isNotBlank() } ?: return null
     val kind = fields.text("reminder_type") ?: return null
     val urgency = fields.text("urgency") ?: return null
     return DueCare(

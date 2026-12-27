@@ -148,7 +148,7 @@ therefore left as it was rather than moved by hand; the test hooks above record 
 
 **Design decisions, recorded 2026-12-27.** Nothing is written, so there is no write strategy.
 Nothing is cached: the view shows only what the instance answered to the current question, a
-reload keeps the list on screen and marks it as refreshing, and a failed reload replaces it
+reload keeps the list on screen — marked as refreshing only when the user pulled for it — and a failed reload replaces it
 with the failure (acceptance-7). No input is taken. No notification is posted — R-11 owns
 that. The three readers of the dashboard now share one parser and one route declaration
 (`PlantMapping.kt`), and the view has a client of its own (`CareOverviewClient`) because for

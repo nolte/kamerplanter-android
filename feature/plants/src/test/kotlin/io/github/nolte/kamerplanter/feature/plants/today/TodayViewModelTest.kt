@@ -289,6 +289,30 @@ class TodayViewModelTest {
         assertEquals(TodayState.Loading, viewModel.state.value)
     }
 
+    /**
+     * Coming back to the tab reloads silently; pulling right then must still be answered
+     * visibly, by the load already running rather than by a second one.
+     */
+    @Test
+    fun `a pull during a silent reload marks the list and asks only once`() = runTest(dispatcher) {
+        val client = GatedCareClient()
+        val viewModel = viewModel(client)
+        advanceUntilIdle()
+        client.gates[0].complete(CareOverviewOutcome.Loaded(listOf(LATE)))
+        advanceUntilIdle()
+        val shown = TodayState.Content(listOf(TodaySection(Urgency.OVERDUE, listOf(LATE))))
+
+        viewModel.onShown()
+        viewModel.refresh()
+        advanceUntilIdle()
+        assertEquals(2, client.gates.size)
+        assertEquals(shown.copy(refreshing = true), viewModel.state.value)
+
+        client.gates[1].complete(CareOverviewOutcome.Loaded(listOf(LATE)))
+        advanceUntilIdle()
+        assertEquals(shown, viewModel.state.value)
+    }
+
     /** A list that could not be refreshed is no longer known to be current, and is not shown as if it were. */
     @Test
     fun `a failed refresh replaces the list with the failure`() = runTest(dispatcher) {
