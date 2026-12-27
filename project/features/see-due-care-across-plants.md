@@ -134,6 +134,10 @@ which is where acceptance-8's third state comes from; and a tab's ViewModel surv
 switches (`MainActivity.kt:225-231`), which is why acceptance-6 says "each time the view is
 shown" rather than "when opened".
 
+**Module — settled by the operator on 2026-12-27.** The view lives in `feature/plants/`, in a
+sub-package of its own, because the care labels, the state vocabulary and the navigation to
+the plant page are module-private there. No new Gradle module is added.
+
 ## Risks
 
 - "Today" is the first bar entry but not where the app opens; the start destination stays
@@ -148,7 +152,5 @@ shown" rather than "when opened".
 
 ## Open questions
 
-- Which module holds the view — `feature/plants/`, where the labels and states live, or a
-  new feature module? CLAUDE.md's module list would gain an entry in the second case.
 - What does the dashboard route answer on a light-mode or older instance, and should that
   be an "unavailable here" state of its own, as F-4 has for detection?
