@@ -32,14 +32,23 @@ through R-7 sit at `coarse` or `backlog`.
 <!--
 Recorded state, 2026-12-27. R-3 through R-6 read `proposed` although their work has shipped,
 and that is deliberate rather than stale. The mission spec's stabilisation gate forbids a
-post-MVP item (`mvp: false`) from going `active` while `mvp_status` is `defining`, so the
-status cannot follow the code until the MVP (R-1 plus R-2) is stabilised. What shipped:
+post-MVP item (`mvp: false`) from going `active` while `mvp_status` is anything short of
+`stabilised`, so the status cannot follow the code until the MVP (R-1 plus R-2) is stabilised. What shipped:
 R-3 — 16 KB-aligned UVC libraries, issue #14 via #19 (its description below still states the
 problem as it was); R-4 — the plant list and its filters, issue #9 still open on its last
 criterion; R-5 — the detail screen, issue #11 via #44; R-6 — diary create, edit, delete and
 photos via #37 and #45, issue #12 still open until its write criteria are verified against a
 test instance. None of the four has a feature file. R-8 is `active` under the same gate
 without a recorded override; that predates this note and is left for the operator to settle.
+-->
+
+<!--
+Recorded operator override, 2026-12-27, per spec/project/requirements-elicitation/
+§Consumer contract. R-9 through R-12 are queued without an elicited requirement artefact.
+They come from a comparison of the app against the backend's capability surface, which named
+the gaps but did not elicit what each should do. The override is bounded the same way as the
+one above: all four sit at `coarse`, and none is promoted to `detail: fine` before
+`requirements-elicit` has run for it.
 -->
 
 ### R-1 — Connect the app to a self-hosted kamerplanter instance
