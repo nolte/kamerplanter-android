@@ -37,7 +37,7 @@ instance (the three urgency values and their order, no undo route) were read fro
 ## Understanding KPI
 
 - Thresholds: `τ_low = 0.4`, `τ_high = 0.8`, self-consistency `k = 2`, question budget = `8`
-  (six decision questions and one grouped teach-back were used)
+  (seven decision questions and one grouped teach-back were used)
 - `U_gate = min_d c_d` over required dimensions = **0.8**
 - Termination: `saturation`
 
@@ -45,13 +45,13 @@ instance (the three urgency values and their order, no undo route) were read fro
 
 | Dimension | Applicable | `c_d` | Uncertainty source | Evidence event |
 |---|---|---|---|---|
-| `functional` | yes | 0.9 | specification | Q1–Q6 answered; teach-back confirmed |
+| `functional` | yes | 0.9 | specification | Q1–Q7 answered; teach-back confirmed |
 | `non_functional` | yes | 0.8 | interpretation | teach-back items 4 and 7; the rest follows the project's existing conventions rather than a stated wish |
 | `constraints` | yes | 0.85 | interpretation | vendored schema read; Q4 (placement) |
 | `domain_objects` | yes | 0.9 | interpretation | vendored schema (`CareDashboardEntryResponse`, `SnoozeRequest`); teach-back items 2 and 3 |
 | `actors` | yes | 0.85 | interpretation | bounded context reflected in the teach-back, not contested |
 | `acceptance_criteria` | yes | 0.8 | interpretation | each requirement below is observable; no criterion was phrased by the user |
-| `edge_cases` | yes | 0.85 | specification | Q4 (mis-tap), Q6 (no connection); teach-back items 3, 4, 7, 8 |
+| `edge_cases` | yes | 0.85 | specification | Q5 (mis-tap), Q7 (no connection); teach-back items 3, 4, 7, 8 |
 | `scope_boundaries` | yes | 0.9 | specification | Q1, Q3; out-of-scope list confirmed in the teach-back |
 
 Self-consistency was run on `functional` with two sketches — reminders only versus reminders
@@ -95,14 +95,14 @@ both.
 - **R9** — The user SHALL be able to snooze a reminder; doing so SHALL open a short choice
   of 1, 3 or 7 days, sent as `snooze_days` to
   `POST /api/v1/care-reminders/plants/{plant_key}/snooze`.
-  - _dimension_: `functional` · _status_: `confirmed` · _source_: Q5 = "Kurze Auswahl"; teach-back item 6
+  - _dimension_: `functional` · _status_: `confirmed` · _source_: Q6 = "Kurze Auswahl"; teach-back item 6
 - **R10** — WHEN the user confirms or snoozes a reminder, the app SHALL remove the entry
   from the list at once and offer "Undo" for about five seconds; it SHALL send the action
   to the instance only once that time has passed without an undo.
-  - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: Q4 = "Kurze Bedenkzeit mit Rückgängig"; teach-back items 4 and 5
+  - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: Q5 = "Kurze Bedenkzeit mit Rückgängig"; teach-back items 4 and 5
 - **R11** — WHEN the user chooses "Undo" within that time, the app SHALL restore the entry
   to its place and send nothing.
-  - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: Q4; teach-back item 5
+  - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: Q5; teach-back item 5
 - **R12** — WHEN the user leaves the view or the app while an action is still waiting, the
   app SHALL send the action rather than discard it.
   - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: teach-back item 4
@@ -112,7 +112,7 @@ both.
 - **R13** — WHEN a confirm or snooze does not reach the instance or is refused, the app
   SHALL put the entry back into the list and say that the action failed. It SHALL NOT
   retry in the background.
-  - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: Q6 = "Eintrag kommt zurück, mit Meldung"
+  - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: Q7 = "Eintrag kommt zurück, mit Meldung"
 - **R14** — WHEN the list cannot be loaded, the app SHALL show a message with a way to try
   again and SHALL NOT show a previously loaded list as if it were current.
   - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: teach-back item 7
@@ -152,6 +152,9 @@ both.
   of being restored (F-14 acceptance-8); a reminder with an unknown urgency is listed in
   the last section (F-13 acceptance-5); a refused credential is its own state pointing to
   Settings (F-13 acceptance-8).
+- **Reloading after a change elsewhere in the app** (F-13 acceptance-6, third clause) goes
+  beyond R7 and was added from the consistency check without being put to the user.
+  - _status_: `assumed`
 - **Whether an upcoming reminder can be snoozed at all** is unestablished; it needs a test
   instance.
   - _status_: `assumed`
@@ -160,4 +163,5 @@ both.
   amended.
 - **Stabilisation gate.** R-9 is `mvp: false`; the mission spec forbids it going `active`
   before the MVP is stabilised. This artefact lets the item reach `detail: fine`; it does
-  not lift that gate.
+  not lift that gate. The operator's decision to build R-9 regardless is recorded in
+  `project/roadmap.md`, as a deviation from the spec rather than an exception it provides.

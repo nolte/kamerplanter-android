@@ -52,13 +52,16 @@ one above: all four sit at `coarse`, and none is promoted to `detail: fine` befo
 -->
 
 <!--
-Recorded operator override, 2026-12-27, of the mission spec's stabilisation gate, for R-9
-only. The gate forbids a post-MVP item (`mvp: false`) from going `active`, and its features
+Recorded operator deviation, 2026-12-27, from the mission spec's stabilisation gate, for R-9
+only. The spec provides no exception to this gate, so this is a deliberate departure from
+it, not an override it sanctions. The gate forbids a post-MVP item (`mvp: false`) from going `active`, and its features
 from entering `in_progress`, while `mvp_status` is anything short of `stabilised`. The
 operator decided in the planning session of that day that R-9 may be built ahead of
 stabilisation; no further rationale was recorded, and R-4 through R-8 were built the same
-way without one. The override does not change R-9's status by itself —
-it stays `proposed` until work on one of its features begins — and it covers no other item.
+way without one. The deviation does not change R-9's status by itself —
+it stays `proposed` until work on one of its features begins — and it covers no other item. A second hurdle is not settled
+here: a feature may only enter `in_progress` with a sprint assigned, and F-13 and F-14 have
+none.
 R-9 reached `fine` the same day through `requirements/todays-care.md`, as the override
 above requires.
 -->

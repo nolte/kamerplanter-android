@@ -93,7 +93,7 @@ owns what the user has done to it and not yet sent. The two meet on every reload
 with an action still held is withheld from a reloaded list until the action is sent or
 undone, and an entry F-14 restores is restored into whatever list is then current. F-14 is
 not independently acceptable — it has no surface without F-13 — and F-13's tap target
-excludes F-14's controls (acceptance-4). Merging would put fifteen criteria in one feature
+excludes F-14's controls (acceptance-4). Merging would put sixteen criteria in one feature
 and hide which half failed.
 
 **Drift against `app-shell-scaffold.md` — `proceed`.** Established:
@@ -132,7 +132,9 @@ neutral fallback exist module-private in `PlantsScreen.kt:406-423`; the plant li
 tells not-connected, empty, failed and refused-credential apart (`PlantListState.kt:13-68`),
 which is where acceptance-8's third state comes from; and a tab's ViewModel survives tab
 switches (`MainActivity.kt:225-231`), which is why acceptance-6 says "each time the view is
-shown" rather than "when opened".
+shown" rather than "when opened". The third clause of acceptance-6 — reloading after a
+change elsewhere in the app — goes beyond R7; it follows what the plant list does with
+`PlantDataChanges` and has not been put to the operator.
 
 **Module — settled by the operator on 2026-12-27.** The view lives in `feature/plants/`, in a
 sub-package of its own, because the care labels, the state vocabulary and the navigation to

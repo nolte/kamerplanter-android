@@ -69,7 +69,7 @@ Decomposed from the confirmed requirement set in `project/requirements/todays-ca
 - **acceptance-5** — ViewModel test: the view going out of sight and the app stopping each issue the pending call, in a scope that outlives the screen — pending
 - **acceptance-6** — ViewModel test under virtual time: a second action inside the delay issues the first call at once and starts its own delay — pending
 - **acceptance-7** — ViewModel test with an unreachable, an unauthorised and a not-permitted client: entry restored, failure named, exactly one call made — pending
-- **acceptance-8** — ViewModel test with the client's "no open reminder" outcome: no entry restored, one reload issued — pending
+- **acceptance-8** — client test that a 400 on confirm or snooze yields an outcome of its own, which `ActionOutcome` does not have today; ViewModel test on that outcome: no entry restored, one reload issued — pending
 
 ## Consistency notes
 
@@ -82,7 +82,7 @@ owns what the user has done to it and not yet sent. The two meet on every reload
 with an action still held is withheld from a reloaded list until the action is sent or
 undone, and an entry F-14 restores is restored into whatever list is then current. F-14 is
 not independently acceptable — it has no surface without F-13 — and F-13's tap target
-excludes F-14's controls. Merging would put fifteen criteria in one feature and hide which
+excludes F-14's controls. Merging would put sixteen criteria in one feature and hide which
 half failed.
 
 **R12 narrowed — `proceed`.** Established: the draft's acceptance-5 said "leaving the view"
@@ -92,10 +92,12 @@ tab switch does not clear the ViewModel, and every existing action runs in a sco
 cancelled when it is cleared, so the hook was retargeted from "clearing the ViewModel" to
 the two events a user can cause, and names the need for a longer-lived scope.
 
-**Failure outcomes — `proceed`.** Established: `PlantActions.kt:146-162` already separates
-unreachable, unauthorised, not-permitted and "no open reminder" (a 400 on confirm,
-`NetworkPlantActionsClient.kt:230-232`). The draft folded all four into "put it back".
-acceptance-7 now names the first three; acceptance-8 handles the fourth, which is the case
+**Failure outcomes — `proceed`.** Established: `ActionOutcome` (`PlantActions.kt:151-162`)
+separates `Unauthorized` and `NotPermitted` from `Failed(reason)`; unreachable and "no open
+reminder" (a 400 on confirm, `NetworkPlantActionsClient.kt:230-232`) both arrive as `Failed`
+and differ only in their free text. The draft folded everything into "put it back".
+acceptance-7 now names the outcomes the type already tells apart; acceptance-8 handles the
+400, which is the case
 where the same reminder was confirmed on the plant page while a confirm was held here.
 acceptance-8 goes beyond R13's wording; the operator confirmed it on 2026-12-27.
 
@@ -119,6 +121,9 @@ user for this list and not a reason to align the other two.
 
 ## Risks
 
+- acceptance-8 needs `core/network/` to tell "no open reminder" from any other failure.
+  Today both are `ActionOutcome.Failed` with different text; the type has to grow, and the
+  plant page shares it.
 - An app killed by the system inside the five seconds may lose the action; the requirement
   artefact records this as best effort.
 - Nothing in the tree has a scope that outlives a ViewModel. acceptance-5 needs one, and a
