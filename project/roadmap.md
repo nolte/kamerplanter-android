@@ -51,6 +51,21 @@ one above: all four sit at `coarse`, and none is promoted to `detail: fine` befo
 `requirements-elicit` has run for it.
 -->
 
+<!--
+Recorded operator deviation, 2026-12-27, from the mission spec's stabilisation gate, for R-9
+only. The spec provides no exception to this gate, so this is a deliberate departure from
+it, not an override it sanctions. The gate forbids a post-MVP item (`mvp: false`) from going `active`, and its features
+from entering `in_progress`, while `mvp_status` is anything short of `stabilised`. The
+operator decided in the planning session of that day that R-9 may be built ahead of
+stabilisation; no further rationale was recorded, and R-4 through R-8 were built the same
+way without one. The deviation does not change R-9's status by itself —
+it stays `proposed` until work on one of its features begins — and it covers no other item. A second hurdle is not settled
+here: a feature may only enter `in_progress` with a sprint assigned, and F-13 and F-14 have
+none.
+R-9 reached `fine` the same day through `requirements/todays-care.md`, as the override
+above requires.
+-->
+
 ### R-1 — Connect the app to a self-hosted kamerplanter instance
 
 ```yaml
@@ -216,16 +231,27 @@ plants but cannot create one.
 ```yaml
 id: R-9
 title: See today's care across all plants and tick it off
-detail: coarse
+detail: fine
 outcomes: [O-3]
 target_sprint: null
 mvp: false
 status: proposed
 ```
 
-One screen gathers every due task and care reminder across the user's plants, ordered by
-urgency, and each can be confirmed from there instead of opening the plants one by one.
-Backed by the instance's task and care-reminder endpoints; requirements not yet elicited.
+A plant owner doing their round sees, in one "Today" view, every care reminder their instance
+reports as open — what is overdue, what is due today and what comes next — and confirms or
+snoozes each one from the list instead of opening the plants one by one. The instance decides
+what is due; the app renders it and sends the two actions, holding each for a few seconds so
+a mis-tap can be undone. Tasks from task planning are not part of it.
+
+Requirements are elicited and confirmed in
+[`requirements/todays-care.md`](requirements/todays-care.md) (`U_gate` 0.8), which is what
+let it reach `fine`. Decomposed into
+[`features/see-due-care-across-plants.md`](features/see-due-care-across-plants.md) (F-13) and
+[`features/confirm-or-snooze-from-list.md`](features/confirm-or-snooze-from-list.md) (F-14).
+
+- [ ] See what care is due across all plants
+- [ ] Confirm or snooze a reminder from the list, with undo
 
 ### R-10 — Log watering and feeding where it happens
 
