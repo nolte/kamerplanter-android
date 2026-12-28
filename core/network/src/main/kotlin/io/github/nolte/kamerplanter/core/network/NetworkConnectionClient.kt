@@ -5,6 +5,7 @@ import io.github.nolte.kamerplanter.core.connection.ConnectionRequest
 import io.github.nolte.kamerplanter.core.connection.ConnectionResult
 import io.github.nolte.kamerplanter.core.connection.Credential
 import io.github.nolte.kamerplanter.core.connection.Tenant
+import io.github.nolte.kamerplanter.core.connection.TenantRole
 import io.github.nolte.kamerplanter.core.network.generated.apis.AuthApi
 import io.github.nolte.kamerplanter.core.network.generated.apis.HealthApi
 import io.github.nolte.kamerplanter.core.network.generated.apis.TenantsApi
@@ -200,7 +201,14 @@ class NetworkConnectionClient(
             )
             .bodyOrThrow(Call.VALIDATE_KEY)
             .tenants
-            .map { Tenant(slug = it.tenantSlug, displayName = it.tenantSlug) }
+            .map {
+                Tenant(
+                    slug = it.tenantSlug,
+                    displayName = it.tenantSlug,
+                    // A free string on this route; one this build does not know stays unknown.
+                    role = TenantRole.fromWire(it.role),
+                )
+            }
 
     /**
      * What `/api/health` reported. Throws when the instance did not answer the route, and
@@ -315,7 +323,7 @@ class NetworkConnectionClient(
         create(TenantsApi::class.java)
             .listMyTenantsApiV1TenantsGet()
             .bodyOrThrow(Call.LIST_TENANTS)
-            .map { Tenant(slug = it.slug, displayName = it.name) }
+            .map { Tenant(slug = it.slug, displayName = it.name, role = TenantRole.fromWire(it.role.value)) }
 
     /** Carries a reason that is already user-appropriate, so [asReason] passes it through. */
     private class ConnectionFailure(message: String) : Exception(message)

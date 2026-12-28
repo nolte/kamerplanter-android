@@ -32,7 +32,31 @@ enum class ConnectionMethod {
 data class Tenant(
     val slug: String,
     val displayName: String = slug,
+    /** The role the connecting identity holds in this tenant, or `null` where it is not known. */
+    val role: TenantRole? = null,
 )
+
+/**
+ * The role an identity holds in one tenant, as the instance reports it beside the tenant.
+ *
+ * App-owned rather than the generated enum, so `:core:connection` stays free of the network
+ * module's types and a role the instance adds later is simply not known here. "Not known" is
+ * `null`, never a guess: a role this build cannot read must not take actions away from someone
+ * who has them, and the instance refuses what it does not permit either way.
+ */
+enum class TenantRole(val wire: String) {
+    VIEWER("viewer"),
+    GROWER("grower"),
+    LEAD("lead"),
+    ;
+
+    companion object {
+
+        /** The role [wire] names, or `null` for an absent or unrecognised one. */
+        fun fromWire(wire: String?): TenantRole? =
+            entries.firstOrNull { it.wire.equals(wire?.trim(), ignoreCase = true) }
+    }
+}
 
 /**
  * An established connection to a kamerplanter instance: one of exactly three kinds (R6),
@@ -78,6 +102,14 @@ sealed interface Connection {
      */
     val tenantSlug: String
 
+    /**
+     * The role held in [tenantSlug] when the connection was verified, or `null` where it is
+     * not known — a connection stored before the role was kept, or a role this build cannot
+     * read. Read at connect time only, like [belowVersionFloor]: it decides which actions are
+     * worth offering, while the instance stays the one that decides which are permitted.
+     */
+    val tenantRole: TenantRole?
+
     /** Paired by QR code; backed by a rotating refresh token (R8, R21, R22). */
     data class QrPairing(
         override val baseUrl: String,
@@ -85,6 +117,7 @@ sealed interface Connection {
         /** The signed-in identity where the instance reports one, for display only (R26). */
         val identity: String? = null,
         override val belowVersionFloor: Boolean = false,
+        override val tenantRole: TenantRole? = null,
     ) : Connection {
         override val method: ConnectionMethod = ConnectionMethod.QR_PAIRING
     }
@@ -107,6 +140,7 @@ sealed interface Connection {
          */
         val identity: String? = null,
         override val belowVersionFloor: Boolean = false,
+        override val tenantRole: TenantRole? = null,
     ) : Connection {
         override val method: ConnectionMethod = ConnectionMethod.API_KEY
     }
@@ -123,6 +157,7 @@ sealed interface Connection {
         override val baseUrl: String,
         override val tenantSlug: String,
         override val belowVersionFloor: Boolean = false,
+        override val tenantRole: TenantRole? = null,
     ) : Connection {
         override val method: ConnectionMethod = ConnectionMethod.LIGHT_MODE
     }

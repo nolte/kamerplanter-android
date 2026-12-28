@@ -364,6 +364,7 @@ private fun PlantDetailBody(
             QuickActions(
                 isWorking = state.isWorking,
                 detectionAvailable = state.detectionAvailable,
+                canAddNote = state.diaryPermissions.canCompose,
                 actions = actions,
             )
         }
@@ -381,7 +382,7 @@ private fun PlantDetailBody(
             )
         }
         items(state.diary.valueOrNull.orEmpty(), key = { it.key }) { entry ->
-            DiaryRow(entry, imageLoader, actions.diaryRow)
+            DiaryRow(entry, imageLoader, actions.diaryRow, state.diaryPermissions)
             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
         }
         if (state.diaryHasMore) {
@@ -780,6 +781,7 @@ private fun OpenTask(
 private fun QuickActions(
     isWorking: Boolean,
     detectionAvailable: Boolean,
+    canAddNote: Boolean,
     actions: PlantDetailActions,
 ) {
     Row(
@@ -793,13 +795,17 @@ private fun QuickActions(
             onClick = actions.onWater,
             modifier = Modifier.weight(1f),
         )
-        QuickAction(
-            icon = Icons.Filled.EditNote,
-            labelRes = R.string.plants_action_note,
-            enabled = !isWorking,
-            onClick = actions.onAddNote,
-            modifier = Modifier.weight(1f),
-        )
+        // Hidden for a role that may not write to the diary (#12), for the reason the pest
+        // check below is: the cause is on the instance, where no press can change it.
+        if (canAddNote) {
+            QuickAction(
+                icon = Icons.Filled.EditNote,
+                labelRes = R.string.plants_action_note,
+                enabled = !isWorking,
+                onClick = actions.onAddNote,
+                modifier = Modifier.weight(1f),
+            )
+        }
         // Hidden rather than disabled where the instance does not offer detection: a greyed
         // button invites a press and explains nothing, and the reason lives on the instance
         // where no press can change it.
@@ -844,7 +850,12 @@ private fun QuickAction(
 }
 
 @Composable
-private fun DiaryRow(entry: DiaryEntry, imageLoader: ImageLoader?, actions: DiaryRowActions?) {
+private fun DiaryRow(
+    entry: DiaryEntry,
+    imageLoader: ImageLoader?,
+    actions: DiaryRowActions?,
+    permissions: DiaryPermissions,
+) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             entry.title?.takeIf { it.isNotBlank() }?.let {
@@ -859,7 +870,12 @@ private fun DiaryRow(entry: DiaryEntry, imageLoader: ImageLoader?, actions: Diar
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            actions?.let { EntryMenu(entry = entry, actions = it) }
+            // No button for a menu with nothing in it: a viewer's row, unless the instance
+            // says this entry may be analysed.
+            val offersAnything = permissions.canEdit || permissions.canDelete || entry.canRequestAnalysis
+            if (offersAnything) {
+                actions?.let { EntryMenu(entry = entry, actions = it, permissions = permissions) }
+            }
         }
         if (entry.text.isNotBlank()) {
             Text(text = entry.text, style = MaterialTheme.typography.bodyMedium)
@@ -907,12 +923,15 @@ data class DiaryRowActions(
 /**
  * Edit, delete, and — where this reader may — ask for an analysis.
  *
- * Analysis is offered per entry rather than per page: the backend decides it from authorship,
+ * Edit and delete follow the reader's role ([DiaryPermissions], #12), which is one verdict for
+ * the page. Analysis is not one:
+ *
+ * It is offered per entry rather than per page: the backend decides it from authorship,
  * so in a shared garden one list legitimately mixes entries that can be analysed with entries
  * that cannot, and one verdict cached for the page would offer an action that 403s.
  */
 @Composable
-private fun EntryMenu(entry: DiaryEntry, actions: DiaryRowActions) {
+private fun EntryMenu(entry: DiaryEntry, actions: DiaryRowActions, permissions: DiaryPermissions) {
     var open by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
     Box {
@@ -923,13 +942,15 @@ private fun EntryMenu(entry: DiaryEntry, actions: DiaryRowActions) {
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.plants_entry_edit)) },
-                onClick = {
-                    open = false
-                    actions.onEdit(entry)
-                },
-            )
+            if (permissions.canEdit) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.plants_entry_edit)) },
+                    onClick = {
+                        open = false
+                        actions.onEdit(entry)
+                    },
+                )
+            }
             if (entry.canRequestAnalysis) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.plants_entry_analyse)) },
@@ -939,37 +960,45 @@ private fun EntryMenu(entry: DiaryEntry, actions: DiaryRowActions) {
                     },
                 )
             }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.plants_entry_delete)) },
-                onClick = {
-                    open = false
-                    confirmingDelete = true
-                },
-            )
+            if (permissions.canDelete) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.plants_entry_delete)) },
+                    onClick = {
+                        open = false
+                        confirmingDelete = true
+                    },
+                )
+            }
         }
     }
     if (confirmingDelete) {
-        // Asked before, not undone after: the instance is the only place the entry exists,
-        // and nothing in this app can bring one back.
-        AlertDialog(
-            onDismissRequest = { confirmingDelete = false },
-            title = { Text(stringResource(R.string.plants_entry_delete_title)) },
-            text = { Text(stringResource(R.string.plants_entry_delete_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmingDelete = false
-                        actions.onDelete(entry)
-                    },
-                ) { Text(stringResource(R.string.plants_entry_delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmingDelete = false }) {
-                    Text(stringResource(R.string.plants_note_cancel))
-                }
+        ConfirmDelete(
+            onDismiss = { confirmingDelete = false },
+            onConfirm = {
+                confirmingDelete = false
+                actions.onDelete(entry)
             },
         )
     }
+}
+
+/**
+ * Asked before, not undone after: the instance is the only place the entry exists, and
+ * nothing in this app can bring one back.
+ */
+@Composable
+private fun ConfirmDelete(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.plants_entry_delete_title)) },
+        text = { Text(stringResource(R.string.plants_entry_delete_body)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.plants_entry_delete)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.plants_note_cancel)) }
+        },
+    )
 }
 
 /**

@@ -1,7 +1,10 @@
 package io.github.nolte.kamerplanter.feature.plants
 
 import android.Manifest
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -14,6 +17,7 @@ import androidx.test.rule.GrantPermissionRule
 import io.github.nolte.kamerplanter.core.connection.Connection
 import io.github.nolte.kamerplanter.core.connection.FakeConnectionStore
 import io.github.nolte.kamerplanter.core.connection.InMemoryCredentialStore
+import io.github.nolte.kamerplanter.core.connection.TenantRole
 import io.github.nolte.kamerplanter.core.network.AuthenticatedImageClient
 import io.github.nolte.kamerplanter.core.network.DiaryEntry
 import io.github.nolte.kamerplanter.core.network.PlantDataChanges
@@ -54,9 +58,19 @@ class DiaryEntryActionsTest {
 
     private val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
 
-    private fun showPage(entries: List<DiaryEntry>, actions: FakeActionsClient) {
+    /** [role] is the one held in the connected tenant; `null` is a connection that never learned it. */
+    private fun showPage(
+        entries: List<DiaryEntry>,
+        actions: FakeActionsClient,
+        role: TenantRole? = null,
+    ) {
         val store = FakeConnectionStore(
-            Connection.ApiKey(baseUrl = "https://x", tenantSlug = "demo", keyHint = "…x"),
+            Connection.ApiKey(
+                baseUrl = "https://x",
+                tenantSlug = "demo",
+                keyHint = "…x",
+                tenantRole = role,
+            ),
         )
         val model = PlantDetailViewModel(
             imageClient = AuthenticatedImageClient(
@@ -71,6 +85,7 @@ class DiaryEntryActionsTest {
             ),
             camera = FakeCamera(),
             changes = PlantDataChanges(),
+            connections = store,
             savedStateHandle = SavedStateHandle(
                 mapOf(PlantDetailViewModel.PLANT_KEY_ARG to "p1"),
             ),
@@ -162,6 +177,111 @@ class DiaryEntryActionsTest {
 
         composeRule
             .onNodeWithText(resources.getString(R.string.plants_entry_delete_body))
+            .assertIsDisplayed()
+    }
+
+    // --- what the role is offered (#12) ----------------------------------------------------
+    //
+    // Every absence below is asserted next to a presence on the same surface. "The delete item
+    // is not there" is also true of a menu that never opened and of a page that never loaded,
+    // and neither of those is the claim.
+
+    /**
+     * The compose quick action, told apart from the diary section's heading by being clickable.
+     *
+     * By text alone the two are one node in English ("Diary entry" against "Diary") and two in
+     * German, where both read "Tagebuch" — which is how these tests first failed on a device.
+     */
+    private val composeAction
+        get() = hasText(resources.getString(R.string.plants_action_note)) and hasClickAction()
+
+    private fun openMenuOf(entry: DiaryEntry) {
+        composeRule.onNodeWithText(entry.text).performScrollTo()
+        composeRule
+            .onAllNodesWithContentDescription(resources.getString(R.string.plants_entry_actions))[0]
+            .performClick()
+    }
+
+    /** A viewer reads the diary: no way to write an entry, and no menu on a row. */
+    @Test
+    fun aViewerIsOfferedNeitherComposeNorARowMenu() {
+        val entry = diaryEntry("d1", "I repotted it.")
+        showPage(listOf(entry), FakeActionsClient(listOf(entry)), role = TenantRole.VIEWER)
+
+        // The quick actions are drawn — watering is there — and the diary one is not among them.
+        composeRule
+            .onNodeWithText(resources.getString(R.string.plants_action_water))
+            .assertIsDisplayed()
+        composeRule
+            .onNode(composeAction)
+            .assertDoesNotExist()
+
+        // The entry itself is on screen, and has no menu: one with nothing in it is not drawn.
+        composeRule.onNodeWithText(entry.text).performScrollTo().assertIsDisplayed()
+        composeRule
+            .onAllNodesWithContentDescription(resources.getString(R.string.plants_entry_actions))
+            .assertCountEquals(0)
+    }
+
+    /**
+     * The role takes away what the role decides, and nothing else: an entry the instance says
+     * this reader may have analysed keeps its menu, holding that one item.
+     */
+    @Test
+    fun aViewerStillReachesTheAnalysisTheInstanceOffers() {
+        val entry = diaryEntry("d1", "I repotted it.", canRequestAnalysis = true)
+        showPage(listOf(entry), FakeActionsClient(listOf(entry)), role = TenantRole.VIEWER)
+
+        openMenuOf(entry)
+
+        composeRule
+            .onNodeWithText(resources.getString(R.string.plants_entry_analyse))
+            .assertIsDisplayed()
+        composeRule
+            .onNodeWithText(resources.getString(R.string.plants_entry_edit))
+            .assertDoesNotExist()
+        composeRule
+            .onNodeWithText(resources.getString(R.string.plants_entry_delete))
+            .assertDoesNotExist()
+    }
+
+    /** A grower writes and rewrites, and does not delete. */
+    @Test
+    fun aGrowerIsOfferedEditButNotDelete() {
+        val entry = diaryEntry("d1", "I repotted it.")
+        showPage(listOf(entry), FakeActionsClient(listOf(entry)), role = TenantRole.GROWER)
+
+        composeRule
+            .onNode(composeAction)
+            .assertIsDisplayed()
+
+        openMenuOf(entry)
+
+        // The menu is open — the edit item proves it — and the delete item is not in it.
+        composeRule
+            .onNodeWithText(resources.getString(R.string.plants_entry_edit))
+            .assertIsDisplayed()
+        composeRule
+            .onNodeWithText(resources.getString(R.string.plants_entry_delete))
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun aLeadIsOfferedBothEditAndDelete() {
+        val entry = diaryEntry("d1", "I repotted it.")
+        showPage(listOf(entry), FakeActionsClient(listOf(entry)), role = TenantRole.LEAD)
+
+        composeRule
+            .onNode(composeAction)
+            .assertIsDisplayed()
+
+        openMenuOf(entry)
+
+        composeRule
+            .onNodeWithText(resources.getString(R.string.plants_entry_edit))
+            .assertIsDisplayed()
+        composeRule
+            .onNodeWithText(resources.getString(R.string.plants_entry_delete))
             .assertIsDisplayed()
     }
 }

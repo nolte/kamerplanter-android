@@ -57,6 +57,9 @@ private val KEY_TENANT_SLUG = stringPreferencesKey("tenant_slug")
 private val KEY_IDENTITY = stringPreferencesKey("identity")
 private val KEY_BELOW_VERSION_FLOOR = booleanPreferencesKey("below_version_floor")
 
+/** The role's wire name. Absent on a record from before it was kept, which reads back as unknown. */
+private val KEY_TENANT_ROLE = stringPreferencesKey("tenant_role")
+
 /** Already masked when it is written — never the key itself (R19). */
 private val KEY_KEY_HINT = stringPreferencesKey("key_hint")
 
@@ -68,6 +71,7 @@ internal fun MutablePreferences.writeConnection(connection: Connection) {
     // Written only when set: absent and false read back the same, and a record from
     // before the flag existed has no key to migrate.
     if (connection.belowVersionFloor) this[KEY_BELOW_VERSION_FLOOR] = true
+    connection.tenantRole?.let { this[KEY_TENANT_ROLE] = it.wire }
     when (connection) {
         is Connection.QrPairing -> {
             this[KEY_TENANT_SLUG] = connection.tenantSlug
@@ -86,17 +90,19 @@ internal fun Preferences.readConnection(): Connection? {
     val baseUrl = this[KEY_BASE_URL] ?: return null
     val tenantSlug = this[KEY_TENANT_SLUG]
     val belowFloor = this[KEY_BELOW_VERSION_FLOOR] ?: false
+    // Never a reason to drop the record: a missing or unreadable role is an unknown one.
+    val role = TenantRole.fromWire(this[KEY_TENANT_ROLE])
     return when (this[KEY_METHOD]) {
         ConnectionMethod.QR_PAIRING.name ->
-            tenantSlug?.let { Connection.QrPairing(baseUrl, it, this[KEY_IDENTITY], belowFloor) }
+            tenantSlug?.let { Connection.QrPairing(baseUrl, it, this[KEY_IDENTITY], belowFloor, role) }
         ConnectionMethod.API_KEY.name -> tenantSlug?.let {
-            Connection.ApiKey(baseUrl, it, this[KEY_KEY_HINT].orEmpty(), this[KEY_IDENTITY], belowFloor)
+            Connection.ApiKey(baseUrl, it, this[KEY_KEY_HINT].orEmpty(), this[KEY_IDENTITY], belowFloor, role)
         }
         // Read like the others: a stored light-mode connection from before the slug
         // existed has none, and is dropped rather than restored as one that can address
         // nothing.
         ConnectionMethod.LIGHT_MODE.name ->
-            tenantSlug?.let { Connection.LightMode(baseUrl, it, belowFloor) }
+            tenantSlug?.let { Connection.LightMode(baseUrl, it, belowFloor, role) }
         else -> null
     }
 }
