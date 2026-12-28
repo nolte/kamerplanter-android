@@ -3,6 +3,8 @@ package io.github.nolte.kamerplanter.feature.plants
 import android.Manifest
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -184,6 +186,15 @@ class DiaryEntryActionsTest {
     // is not there" is also true of a menu that never opened and of a page that never loaded,
     // and neither of those is the claim.
 
+    /**
+     * The compose quick action, told apart from the diary section's heading by being clickable.
+     *
+     * By text alone the two are one node in English ("Diary entry" against "Diary") and two in
+     * German, where both read "Tagebuch" — which is how these tests first failed on a device.
+     */
+    private val composeAction
+        get() = hasText(resources.getString(R.string.plants_action_note)) and hasClickAction()
+
     private fun openMenuOf(entry: DiaryEntry) {
         composeRule.onNodeWithText(entry.text).performScrollTo()
         composeRule
@@ -202,7 +213,7 @@ class DiaryEntryActionsTest {
             .onNodeWithText(resources.getString(R.string.plants_action_water))
             .assertIsDisplayed()
         composeRule
-            .onNodeWithText(resources.getString(R.string.plants_action_note))
+            .onNode(composeAction)
             .assertDoesNotExist()
 
         // The entry itself is on screen, and has no menu: one with nothing in it is not drawn.
@@ -241,7 +252,7 @@ class DiaryEntryActionsTest {
         showPage(listOf(entry), FakeActionsClient(listOf(entry)), role = TenantRole.GROWER)
 
         composeRule
-            .onNodeWithText(resources.getString(R.string.plants_action_note))
+            .onNode(composeAction)
             .assertIsDisplayed()
 
         openMenuOf(entry)
@@ -261,7 +272,7 @@ class DiaryEntryActionsTest {
         showPage(listOf(entry), FakeActionsClient(listOf(entry)), role = TenantRole.LEAD)
 
         composeRule
-            .onNodeWithText(resources.getString(R.string.plants_action_note))
+            .onNode(composeAction)
             .assertIsDisplayed()
 
         openMenuOf(entry)
