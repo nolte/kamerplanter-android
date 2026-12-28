@@ -299,3 +299,23 @@ status: proposed
 
 The detail screen stops being read-only for master data: the user moves a plant to its next
 growth phase, corrects its details, or removes it. Sits on the surface R-5 delivers.
+
+### R-13 — See what is coming up in a calendar
+
+```yaml
+id: R-13
+title: See what is coming up in a calendar
+detail: coarse
+outcomes: [O-3]
+target_sprint: null
+mvp: false
+status: proposed
+```
+
+A "Calendar" tab shows what the instance's calendar holds — tasks, phase transitions, tank
+maintenance, waterings done and forecast — as a month grid with the selected day's entries
+beneath it, filterable by category and read-only. O-3 is the closest existing outcome
+(seeing what needs attention); it speaks of today's state rather than of planning ahead, so
+whether this needs its own is open. Requirements are elicited and confirmed in
+[`requirements/calendar-view.md`](requirements/calendar-view.md) (`U_gate` 0.8); the item
+stays `coarse` because it is queued last and has no sprint, not because it is not understood.
