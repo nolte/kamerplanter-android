@@ -10,11 +10,11 @@ probability. A requirement is `confirmed` only after an explicit teach-back.
 Elicited on 2026-12-28. It began as a survey of four ways to bring the instance's dates onto
 the phone — an in-app view, an iCal feed subscription, writing to the device calendar, and
 single-event export. The user chose the in-app view; the other three are out of scope
-below. No roadmap item exists for it yet; this artefact is what one would rest on.
+below. Roadmap item R-13 was queued the same day and rests on this artefact.
 
 Every endpoint claim below was read from the vendored schema
 `core/network/openapi/openapi.json` (`apiVersion 1.0.0`). Behavioural claims about the
-instance (the eleven categories, the five sources, tasks being all-day) were read from
+instance (the eleven categories and the five sources the calendar draws on) were read from
 `nolte/kamerplanter@develop` as of 2026-12-28 (`f9a26f537`) and are marked where used.
 Nothing was tried against a running instance.
 -->
@@ -82,7 +82,8 @@ back the view reaches; Q2 and Q6 settled both.
   limit, and SHALL be able to return to today with one control.
   - _dimension_: `functional` · _status_: `confirmed` · _source_: Q6 = "C"
 - **R6** — The app SHALL load the entries of the shown month from
-  `GET /api/v1/t/{tenant_slug}/calendar/events` with that month as the `start`/`end` window.
+  `GET /api/v1/t/{tenant_slug}/calendar/events` with a `start`/`end` window that covers at
+  least that month.
   - _dimension_: `constraints` · _status_: `confirmed` · _source_: teach-back item 1
 - **R7** — Entries that lie in the past SHALL be shown, visually subdued against today's
   and coming ones.
@@ -132,6 +133,18 @@ back the view reaches; Q2 and Q6 settled both.
 
 ## Surviving assumptions / open risks
 
+- **What the calendar draws on.** That it holds tasks, phase transitions, maintenance,
+  waterings done and a watering forecast is read from the backend's five event sources
+  (`task`, `phase_transition`, `maintenance_log`, `watering`, `watering_forecast`), not
+  observed on a running instance. The bounded context and roadmap item R-13 name them on
+  that footing.
+- **The edge of a month.** `start` and `end` are calendar dates and the instance's window
+  is not in the phone's time zone, while R8 places an entry by the phone's time zone. An
+  entry late on the last day, or one that began before the month and runs into it (R9),
+  can therefore belong to a day the plain month window does not return. R6 says "at least
+  that month" for this reason; how much wider the window has to be, and whether the
+  instance returns entries that merely overlap the window, was not established.
+  - _status_: `assumed`
 - **Which categories actually arrive.** The eleven values (`training`, `pruning`,
   `transplanting`, `feeding`, `ipm`, `harvest`, `maintenance`, `phase_transition`,
   `tank_maintenance`, `watering_forecast`, `custom`) come from the backend enum, not from
@@ -171,6 +184,6 @@ back the view reaches; Q2 and Q6 settled both.
   top-level area would need a different navigation pattern. R1 also supersedes, once more,
   the "exactly three top-level destinations" recorded in `app-shell-scaffold.md`; that
   artefact was not amended.
-- **Stabilisation gate.** An item built on this artefact would be `mvp: false`; the mission
-  spec forbids it going `active` before the MVP is stabilised. This artefact lets such an
-  item reach `detail: fine`; it does not lift that gate.
+- **Stabilisation gate.** R-13 is `mvp: false`; the mission spec forbids it going `active`
+  before the MVP is stabilised. This artefact lets the item reach `detail: fine`; it does
+  not lift that gate.

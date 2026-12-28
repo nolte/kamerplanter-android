@@ -315,7 +315,7 @@ status: proposed
 A "Calendar" tab shows what the instance's calendar holds — tasks, phase transitions, tank
 maintenance, waterings done and forecast — as a month grid with the selected day's entries
 beneath it, filterable by category and read-only. O-3 is the closest existing outcome
-(seeing what needs attention); it speaks of today's state rather than of planning ahead, so
-whether this needs its own is open. Requirements are elicited and confirmed in
-[`requirements/calendar-view.md`](requirements/calendar-view.md) (`U_gate` 0.8); the item
-stays `coarse` because it is queued last and has no sprint, not because it is not understood.
+(seeing what needs attention), though it speaks of today's state rather than of planning
+ahead; requirements are confirmed in
+[`requirements/calendar-view.md`](requirements/calendar-view.md) (`U_gate` 0.8), and the
+item is `coarse` only because it is queued last without a sprint.
