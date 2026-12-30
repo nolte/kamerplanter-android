@@ -53,7 +53,7 @@ questions (F1 to F3) settled these; they shaped R7, R14 and R28.
 | `functional` | yes | 0.9 | specification | Q1–Q8 and F1 answered; teach-back confirmed |
 | `non_functional` | yes | 0.8 | interpretation | Q5 (quiet hours); teach-back items 1, 10, 11, 12 |
 | `constraints` | yes | 0.8 | interpretation | Q1 (polling); vendored schema and backend source read, not observed running |
-| `domain_objects` | yes | 0.85 | interpretation | vendored schema (`NotificationResponse`); backend source read; Q2; teach-back item 3 |
+| `domain_objects` | yes | 0.85 | interpretation | vendored schema (`NotificationResponse`); backend source read; Q2; F3 (daily summary); teach-back item 3 |
 | `actors` | yes | 0.85 | interpretation | teach-back item 6 (read-only role) |
 | `acceptance_criteria` | yes | 0.8 | interpretation | each requirement below is observable; no criterion was phrased by the user |
 | `edge_cases` | yes | 0.85 | specification | Q6 (swiping away); F2 (snooze against escalation); teach-back items 2–5, 7–9 |
@@ -95,7 +95,8 @@ to announce a task, F2 snooze against escalation, F3 the instance's daily summar
   hint that they exist, with a way to the switch. Once dismissed it SHALL NOT return.
   - _dimension_: `functional` · _status_: `confirmed` · _source_: Q7 = "Schalter plus Hinweis"
 - **R6** — WHEN notifications are switched on, unread messages already on the instance SHALL
-  count as known and SHALL NOT be shown; only what arrives afterwards is.
+  count as known and SHALL NOT be shown; only what arrives afterwards is. For tasks whose
+  day is still to come see the open risks.
   - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: teach-back item 2
 
 ### What is shown
@@ -107,7 +108,7 @@ to announce a task, F2 snooze against escalation, F3 the instance's daily summar
   shown.
   - _dimension_: `domain_objects` · _status_: `confirmed` · _source_: Q2 = "Alle Arten"; F3 = "Nein, weglassen"
 - **R28** — The app SHALL hold a due-task message back until the day named in its
-  `data.due_date`, and announce it then if it is still open. An assignment by someone else
+  `data.due_date`, and announce it then if it is still open. An assignment message
   SHALL be shown as soon as it is found.
   - _dimension_: `functional` · _status_: `confirmed` · _source_: F1 = "Am Fälligkeitstag"
 - **R8** — Care, tasks, frost and general messages SHALL each have their own Android
@@ -239,15 +240,23 @@ obvious implementation is taken.
   published one has neither.
 - **Released instances may behave differently.** The schema is from release `v0.2.0`, the
   behaviour described above from the newer `develop`. In `v0.6.1`, by its source, confirming
-  care makes the plant's entry unread at once for the next, future due date. Without a
-  counterpart to R28 for care, the app would announce the next watering right after "Done".
+  a watering outside the inbox or through the morning entry makes the plant's entry unread
+  at once for the next, future due date. Without a counterpart to R28 for care, the app
+  could announce the next watering right after "Done".
   Holding care back until its due date as well is the plain remedy; whether to require a
   minimum instance version instead is open.
   - _status_: `assumed`
 - **Tasks already there when switching on.** R6 counts existing messages as known. That a
-  task due only later is still announced on its day, and that a task moved to a new date is
-  announced on that date, is the consistent reading of R28, not a stated wish.
+  task due only later is nevertheless announced on its day, and that a task moved to a new
+  date is announced on that date, is the consistent reading of R28, not a stated wish. For
+  the first, R6 needs an exception once the user confirms it.
   - _status_: `assumed`
+- **A task message read before its day.** Reading it in the web interface when the task is
+  created marks it read, and the instance does not undo that on the due day or when the date
+  moves. Whether R16 then keeps the phone silent or R28 still announces the open task was
+  not asked. An app that polls unread entries only would lose the reminder.
+- **Assigning a task to oneself.** The assignment message does not say who assigned it, so a
+  task the user gives to themselves is announced at once too.
 - **New dependency.** Checking in the background calls for WorkManager, which ADR 0001 does
   not list. It should be recorded there when R-11 is built.
 - **"Done" ahead of time.** The instance refuses to confirm care that is not due yet. R23
