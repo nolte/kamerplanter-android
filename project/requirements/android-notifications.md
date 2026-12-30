@@ -233,8 +233,9 @@ obvious implementation is taken.
   created without an entry, and so are tasks started from a workflow or cloned, which
   includes spreading a bed task over its plants, and the tank maintenance and substrate flush
   tasks the instance generates itself. This holds until someone edits the task.
-  A task without a due date never gets one either; that includes the request to switch an
-  actuator by hand when Home Assistant cannot be reached.
+  A task without a due date gets no due-task entry either, only an assignment message if
+  someone is assigned. The request to switch an actuator by hand has neither, also when it is
+  raised because Home Assistant cannot be reached.
 - **Read is not done (R16, R28).** Reading an entry sets only `read_at`. `acted_at` is set by
   acting on it, dismissing it included, and by completing or skipping the task or removing
   its date; a reopened task keeps the stamp. Neither the due day nor a moved date makes a read task
