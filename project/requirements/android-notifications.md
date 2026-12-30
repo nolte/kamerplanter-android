@@ -230,8 +230,8 @@ obvious implementation is taken.
   raise it again on the day. Shown as it arrives, it would announce the task the user has
   just created and stay silent when it falls due.
 - **Some tasks never reach the inbox (R28).** The next occurrence of a recurring task is
-  created without an entry, and a task moved because the one before it finished late keeps
-  the old date in its entry. Both hold until someone edits the task.
+  created without an entry, and so are tasks started from a workflow or cloned. This holds
+  until someone edits the task.
 - **Read is not done (R16, R28).** Reading an entry sets only `read_at`. `acted_at` is set by
   acting on it, dismissing it included, and by completing or skipping the task or removing
   its date; a reopened task keeps the stamp. Neither the due day nor a moved date makes a read task
@@ -243,8 +243,10 @@ obvious implementation is taken.
   Confirming through the plant's entry instead leaves it stamped read and acted while it
   already names the next due date. There, `acted_at` does not prove that the care named is
   done.
-- **The instance's day is a UTC day (R21, R28).** It refuses to confirm care before that day
-  begins, which in Germany is one or two hours after local midnight.
+- **The instance's day is a UTC day (R21, R28).** On `develop`, confirming care through its
+  inbox entry is refused before that day begins, which in Germany is one or two hours after
+  local midnight.
+  `v0.6.1` has no such refusal in its source.
 - **A frost entry names one date (R30).** `data.expected_date` does not say whether the night
   before or after that date is meant. Counting the night as passed once the date is over is
   the safe reading.
@@ -258,7 +260,8 @@ obvious implementation is taken.
   only unread entries would therefore show finished care again.
 - **Snoozing leaves the inbox alone (R22).** The snooze route records the snooze but changes
   neither the entry nor the task, so the entry stays unread, and overdue watering keeps
-  rising in level regardless. The app has to hold the occasion back itself.
+  rising in level regardless. The app has to hold the occasion back itself. Backend feature
+  F-37 is planned to move both along with the snooze; older instances keep today's behaviour.
 - **A way to settle the last two.** The care dashboard the "Today" tab already reads takes
   snoozes into account. Checking care entries against it before showing them is a candidate.
   A snoozed reminder stays listed there as upcoming, so its urgency counts, not its
@@ -288,10 +291,12 @@ obvious implementation is taken.
   behaviour described above mostly from the newer `develop`. Beyond the early care entry
   covered by R28, what a released instance does differently was not checked; it needs a test
   instance.
-- **Recurring tasks.** R28 cannot announce a follow-up occurrence from the inbox, because it
-  has no entry there. Either the backend adds one, which is out of scope here, or the app
-  reads the task list as well, which R2 does not provide for. This is undecided and leaves a
-  gap in the reminders.
+- **Recurring tasks wait for the backend.** R28 cannot announce a follow-up occurrence,
+  because it has no inbox entry. The backend already plans one as its feature F-37
+  (`nolte/kamerplanter#1061`, sprint 11, not started on 2026-12-30). R2 therefore stays as it
+  is, and the gap remains until the connected instance runs a release that contains F-37.
+- **Workflow and cloned tasks.** They have no inbox entry either, and F-37 explicitly leaves
+  them out. No planned backend work was found for them, so the app stays silent about them.
 - **Care read before its due day.** F4 settled this for tasks. That care is announced on its
   day all the same is the consistent reading of F7, not a stated wish.
   - _status_: `assumed`
@@ -302,7 +307,7 @@ obvious implementation is taken.
   task the user gives to themselves is announced at once too.
 - **New dependency.** Checking in the background calls for WorkManager, which ADR 0001 does
   not list. It should be recorded there when R-11 is built.
-- **"Done" ahead of time.** The instance refuses to confirm care that is not due yet. R23
+- **"Done" ahead of time.** A backend newer than `v0.6.1` refuses it for care not due yet. R23
   covers the refusal; whether it needs wording of its own was not asked.
 - **Tasks and frost live only in the notification.** With no list in the app (Q8), such a
   message is found only in the web interface once swiped away. The Android notification spec
