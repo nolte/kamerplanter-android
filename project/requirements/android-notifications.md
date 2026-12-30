@@ -20,8 +20,9 @@ its escalation ignores a snooze, and that it can add a daily summary. Three foll
 questions (F1 to F3) settled these; they shaped R7, R14 and R28.
 
 Revisited the same day to settle the open points (F4 to F10): R6, R16 and R28 were amended,
-R29 to R34 added, and seven assumptions became requirements. The review of that change added two new ones and the
-gap for recurring tasks.
+R29 to R34 added, and seven assumptions became requirements.
+The review of that change added two new ones and the gap for recurring tasks. The operator
+confirmed both the same day (F11); they are now part of R16 and R31.
 -->
 
 ## Bounded context
@@ -47,7 +48,7 @@ gap for recurring tasks.
   (nine decision questions and one grouped teach-back in three parts were used; the ninth
   went over budget to resolve a conflict between two earlier answers, and so did the three
   follow-ups F1–F3 that the pre-merge review made necessary; the revisit put six more, F4–F9,
-  and one grouped teach-back, F10)
+  and two grouped teach-backs, F10 and F11)
 - `U_gate = min_d c_d` over required dimensions = **0.8**
 - Termination: `saturation`
 
@@ -61,7 +62,7 @@ gap for recurring tasks.
 | `domain_objects` | yes | 0.85 | interpretation | vendored schema (`NotificationResponse`); backend source read; Q2; F3 (daily summary); teach-back item 3 |
 | `actors` | yes | 0.85 | interpretation | teach-back item 6 (read-only role) |
 | `acceptance_criteria` | yes | 0.8 | interpretation | each requirement below is observable; no criterion was phrased by the user |
-| `edge_cases` | yes | 0.85 | specification | Q6 (swiping away); F2 (snooze against escalation); F4, F6, F8–F10; teach-back items 2–5, 7–9 |
+| `edge_cases` | yes | 0.85 | specification | Q6 (swiping away); F2 (snooze against escalation); F4, F6, F8–F11; teach-back items 2–5, 7–9 |
 | `scope_boundaries` | yes | 0.9 | specification | Q1, Q8; out-of-scope list confirmed in teach-back item 13 |
 
 Self-consistency was run on `functional` with two sketches — showing the instance's inbox
@@ -76,7 +77,8 @@ and Q8 together had left those messages without a place in the app. The follow-u
 to announce a task, F2 snooze against escalation, F3 the instance's daily summary. From the
 revisit: F4 a task message read early, F5 tasks older than switching on, F6 whether a tap
 marks as read, F7 care reported before it is due, F8 frost nights already past, F9 messages
-while the app is open, F10 a teach-back on permission, quiet hours and the last check.
+while the app is open, F10 a teach-back on permission, quiet hours and the last check,
+F11 a teach-back on care read early and care seen in "Today".
 
 ## Requirements
 
@@ -127,8 +129,9 @@ while the app is open, F10 a teach-back on permission, quiet hours and the last 
   - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: F8 = "Nein, weglassen"
 - **R31** — WHILE the user is looking at the "Today" view, the app SHALL refresh its list
   instead of posting a notification for care. Everywhere else in the app, and for every other
-  kind of message, notifications SHALL appear as usual.
-  - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: F9 = "Nur in 'Heute' still"
+  kind of message, notifications SHALL appear as usual. Care shown this way counts as
+  announced (R13) and SHALL NOT be posted afterwards.
+  - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: F9 = "Nur in 'Heute' still"; F11 item 2
 - **R8** — Care, tasks, frost and general messages SHALL each have their own Android
   notification channel, so the user can silence one in the system settings and keep the rest.
   - _dimension_: `functional` · _status_: `confirmed` · _source_: Q2 = "Alle Arten"
@@ -161,9 +164,9 @@ while the app is open, F10 a teach-back on permission, quiet hours and the last 
   occasion, and the app SHALL NOT mark it as read or done on the instance.
   - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: Q6 = "Nur auf dem Handy weg"
 - **R16** — WHEN a check finds that an occasion has been read or dealt with elsewhere, the
-  app SHALL remove its notification from the phone. Reading a task's message before its due
-  day does not count: WHILE the task is open, R28 still applies.
-  - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: Q6 = "Nur auf dem Handy weg"; F4 = "Ja, erinnern"
+  app SHALL remove its notification from the phone. Reading a task or care message before its
+  due day does not count: WHILE the task or the care is open, R28 still applies.
+  - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: Q6 = "Nur auf dem Handy weg"; F4 = "Ja, erinnern"; F11 item 1
 
 ### Quiet hours
 
@@ -303,14 +306,8 @@ obvious implementation is taken.
   until someone edits it.
 - **Workflow and cloned tasks.** They have no inbox entry either, nor do the tasks made by
   spreading a bed task over its plants. F-37 explicitly leaves workflow and cloned tasks out;
-  `nolte/kamerplanter#3473` reports the gap. Until a release fixes it, the app stays silent
-  about them. Neither covers the tasks the instance generates itself.
-- **Care read before its due day.** F4 settled this for tasks. That care is announced on its
-  day all the same is the consistent reading of F7, not a stated wish.
-  - _status_: `assumed`
-- **Care seen in "Today".** Care that arrived while the view was open (R31) counts as
-  announced and is not posted afterwards. This was not asked.
-  - _status_: `assumed`
+  `nolte/kamerplanter#3473` reports the gap, together with the tasks the instance generates
+  itself. Until a release fixes it, the app stays silent about them.
 - **Assigning a task to oneself.** The assignment message does not say who assigned it, so a
   task the user gives to themselves is announced at once too.
 - **New dependency.** Checking in the background calls for WorkManager, which ADR 0001 does
