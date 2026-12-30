@@ -20,7 +20,8 @@ its escalation ignores a snooze, and that it can add a daily summary. Three foll
 questions (F1 to F3) settled these; they shaped R7, R14 and R28.
 
 Revisited the same day to settle the open points (F4 to F10): R6, R16 and R28 were amended,
-R29 to R34 added, and seven assumptions became requirements.
+R29 to R34 added, and seven assumptions became requirements. The review of that change added two new ones and the
+gap for recurring tasks.
 -->
 
 ## Bounded context
@@ -104,7 +105,7 @@ while the app is open, F10 a teach-back on permission, quiet hours and the last 
 - **R6** — WHEN notifications are switched on, unread messages already on the instance SHALL
   count as known and SHALL NOT be shown; only what arrives afterwards is. Tasks and care
   whose due day is still to come are not covered by this and follow R28.
-  - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: teach-back item 2; F5 = "Ja, am Fälligkeitstag"
+  - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: teach-back item 2; F5 = "Ja, am Fälligkeitstag"; F7
 - **R32** — WHILE Android blocks the app's notifications, because the permission was refused
   or withdrawn, the switch SHALL say so and lead to the system settings. The app SHALL NOT
   ask for the permission again by itself.
@@ -228,13 +229,25 @@ obvious implementation is taken.
   as soon as a task with a due date is created or edited, however far ahead, and does not
   raise it again on the day. Shown as it arrives, it would announce the task the user has
   just created and stay silent when it falls due.
-- **Read is not done (R16, R28).** Reading an entry sets `read_at`; only acting on it or
-  completing the task sets `acted_at`. Neither the due day nor a moved date makes a read task
+- **Some tasks never reach the inbox (R28).** The next occurrence of a recurring task is
+  created without an entry, and a task moved because the one before it finished late keeps
+  the old date in its entry. Both hold until someone edits the task.
+- **Read is not done (R16, R28).** Reading an entry sets only `read_at`. `acted_at` is set by
+  acting on it, dismissing it included, and by completing or skipping the task or removing
+  its date; a reopened task keeps the stamp. Neither the due day nor a moved date makes a read task
   entry unread again. A check that asks for unread entries only would miss an open task the
   user has already read about.
 - **`v0.6.1` announces care too early (R28).** By its source, confirming a watering outside
   the inbox or through the morning entry makes the plant's entry unread at once for the next,
   future due date. Shown as it arrives, the next watering would follow right after "Done".
+  Confirming through the plant's entry instead leaves it stamped read and acted while it
+  already names the next due date. There, `acted_at` does not prove that the care named is
+  done.
+- **The instance's day is a UTC day (R21, R28).** It refuses to confirm care before that day
+  begins, which in Germany is one or two hours after local midnight.
+- **A frost entry names one date (R30).** `data.expected_date` does not say whether the night
+  before or after that date is meant. Counting the night as passed once the date is over is
+  the safe reading.
 - **Entries are reused (R13).** A plant's care entry keeps its `key` and `created_at` across
   due dates; `data.task_key` and `data.due_date` change. The `key` alone therefore cannot
   tell whether an occasion was already announced. The list is sorted by `created_at`, so a
@@ -275,6 +288,16 @@ obvious implementation is taken.
   behaviour described above mostly from the newer `develop`. Beyond the early care entry
   covered by R28, what a released instance does differently was not checked; it needs a test
   instance.
+- **Recurring tasks.** R28 cannot announce a follow-up occurrence from the inbox, because it
+  has no entry there. Either the backend adds one, which is out of scope here, or the app
+  reads the task list as well, which R2 does not provide for. This is undecided and leaves a
+  gap in the reminders.
+- **Care read before its due day.** F4 settled this for tasks. That care is announced on its
+  day all the same is the consistent reading of F7, not a stated wish.
+  - _status_: `assumed`
+- **Care seen in "Today".** Care that arrived while the view was open (R31) counts as
+  announced and is not posted afterwards. This was not asked.
+  - _status_: `assumed`
 - **Assigning a task to oneself.** The assignment message does not say who assigned it, so a
   task the user gives to themselves is announced at once too.
 - **New dependency.** Checking in the background calls for WorkManager, which ADR 0001 does
