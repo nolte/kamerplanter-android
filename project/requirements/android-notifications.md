@@ -231,7 +231,8 @@ obvious implementation is taken.
   just created and stay silent when it falls due.
 - **Some tasks never reach the inbox (R28).** The next occurrence of a recurring task is
   created without an entry, and so are tasks started from a workflow or cloned, which
-  includes spreading a bed task over its plants. This holds until someone edits the task.
+  includes spreading a bed task over its plants, and the tank maintenance and substrate flush
+  tasks the instance generates itself. This holds until someone edits the task.
 - **Read is not done (R16, R28).** Reading an entry sets only `read_at`. `acted_at` is set by
   acting on it, dismissing it included, and by completing or skipping the task or removing
   its date; a reopened task keeps the stamp. Neither the due day nor a moved date makes a read task
@@ -295,10 +296,12 @@ obvious implementation is taken.
   because it has no inbox entry. The backend already plans one as its feature F-37
   (`nolte/kamerplanter#1061`, sprint 11, not started on 2026-12-30). R2 therefore stays as it
   is, and the gap remains until the connected instance runs a release that contains F-37.
+  Even then, a series whose open occurrence has neither an entry nor an assignee stays silent
+  until someone edits it.
 - **Workflow and cloned tasks.** They have no inbox entry either, nor do the tasks made by
   spreading a bed task over its plants. F-37 explicitly leaves workflow and cloned tasks out;
   `nolte/kamerplanter#3473` reports the gap. Until a release fixes it, the app stays silent
-  about them.
+  about them. Neither covers the tasks the instance generates itself.
 - **Care read before its due day.** F4 settled this for tasks. That care is announced on its
   day all the same is the consistent reading of F7, not a stated wish.
   - _status_: `assumed`
@@ -309,8 +312,8 @@ obvious implementation is taken.
   task the user gives to themselves is announced at once too.
 - **New dependency.** Checking in the background calls for WorkManager, which ADR 0001 does
   not list. It should be recorded there when R-11 is built.
-- **"Done" ahead of time.** A backend newer than `v0.6.1` refuses it for care not due yet. R23
-  covers the refusal; whether it needs wording of its own was not asked.
+- **"Done" ahead of time.** A backend newer than `v0.6.1` refuses it through the inbox entry
+  for care not due yet. R23 covers the refusal; whether it needs wording of its own was not asked.
 - **Tasks and frost live only in the notification.** With no list in the app (Q8), such a
   message is found only in the web interface once swiped away. The Android notification spec
   asks that every notified event also be reachable in the app. The user chose this knowingly;
