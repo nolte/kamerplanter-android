@@ -157,7 +157,7 @@ F11 a teach-back on care read early and care seen in "Today".
   - _dimension_: `domain_objects` · _status_: `confirmed` · _source_: teach-back item 3
 - **R14** — WHEN the instance raises an overdue watering to its next level, the app SHALL
   announce it again and replace that plant's earlier watering notification, also if the
-  earlier one was swiped away; this is the exception to R13 and R15. WHILE the watering is
+  earlier one was swiped away; this is the exception to R13, R15 and R31. WHILE the watering is
   postponed through R22, the app SHALL hold the new level back until that day has passed.
   - _dimension_: `functional` · _status_: `confirmed` · _source_: teach-back item 3; F2 = "Zurückstellen gewinnt"
 - **R15** — WHEN the user swipes a notification away, it SHALL NOT come back for the same
