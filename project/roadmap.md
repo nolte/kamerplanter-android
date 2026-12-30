@@ -287,7 +287,7 @@ confirmed or put off until tomorrow from the notification itself. The app polls 
 about once an hour; push delivery is out of scope. O-3 is the closest existing outcome,
 though it speaks of plants while tasks and frost reach beyond them. Requirements are
 confirmed in [`requirements/android-notifications.md`](requirements/android-notifications.md)
-(`U_gate` 0.8), and the item is `coarse` only because it has no sprint.
+(`U_gate` 0.8); the item stays `coarse` until it is scheduled and decomposed.
 
 ### R-12 — Change a plant's phase and its details from the phone
 

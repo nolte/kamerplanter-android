@@ -7,13 +7,17 @@ claude-shared repo; not vendored in this project).
 `c_d` is an uncertainty proxy (self-consistency-derived), not a calibrated
 probability. A requirement is `confirmed` only after an explicit teach-back.
 
-Elicited on 2026-12-30 for roadmap item R-11, which names polling versus push as an open
-decision that elicitation has to settle first. Q1 settled it: polling.
+Elicited on 2026-12-30 for roadmap item R-11, which named polling versus push as an open
+decision that elicitation had to settle first. Q1 settled it: polling.
 
 Endpoint claims were read from the vendored schema `core/network/openapi/openapi.json`
 (`apiVersion 1.0.0`). Behavioural claims about the instance were read from
 `nolte/kamerplanter@develop` as of 2026-12-30 (`182011a16`) and are marked where used.
 Nothing was tried against a running instance.
+
+The pre-merge review of 2026-12-30 found that the instance announces tasks on creation, that
+its escalation ignores a snooze, and that it can add a daily summary. Three follow-up
+questions (F1 to F3) settled these; they shaped R7, R14 and R28.
 -->
 
 ## Bounded context
@@ -37,7 +41,8 @@ Nothing was tried against a running instance.
 
 - Thresholds: `τ_low = 0.4`, `τ_high = 0.8`, self-consistency `k = 2`, question budget = `8`
   (nine decision questions and one grouped teach-back in three parts were used; the ninth
-  went over budget to resolve a conflict between two earlier answers)
+  went over budget to resolve a conflict between two earlier answers, and so did the three
+  follow-ups F1–F3 that the pre-merge review made necessary)
 - `U_gate = min_d c_d` over required dimensions = **0.8**
 - Termination: `saturation`
 
@@ -45,13 +50,13 @@ Nothing was tried against a running instance.
 
 | Dimension | Applicable | `c_d` | Uncertainty source | Evidence event |
 |---|---|---|---|---|
-| `functional` | yes | 0.9 | specification | Q1–Q8 answered; teach-back confirmed |
+| `functional` | yes | 0.9 | specification | Q1–Q8 and F1 answered; teach-back confirmed |
 | `non_functional` | yes | 0.8 | interpretation | Q5 (quiet hours); teach-back items 1, 10, 11, 12 |
 | `constraints` | yes | 0.8 | interpretation | Q1 (polling); vendored schema and backend source read, not observed running |
 | `domain_objects` | yes | 0.85 | interpretation | vendored schema (`NotificationResponse`); backend source read; Q2; teach-back item 3 |
 | `actors` | yes | 0.85 | interpretation | teach-back item 6 (read-only role) |
 | `acceptance_criteria` | yes | 0.8 | interpretation | each requirement below is observable; no criterion was phrased by the user |
-| `edge_cases` | yes | 0.85 | specification | Q6 (swiping away); teach-back items 2–5, 7–9 |
+| `edge_cases` | yes | 0.85 | specification | Q6 (swiping away); F2 (snooze against escalation); teach-back items 2–5, 7–9 |
 | `scope_boundaries` | yes | 0.9 | specification | Q1, Q8; out-of-scope list confirmed in teach-back item 13 |
 
 Self-consistency was run on `functional` with two sketches — showing the instance's inbox
@@ -62,7 +67,8 @@ settled it in favour of the inbox.
 The decision questions, for the traceability below: Q1 delivery path, Q2 kinds of message,
 Q3 bundling, Q4 actions, Q5 quiet hours, Q6 swiping away, Q7 switching on, Q8 list in the
 app. A ninth, on the tap target of tasks and frost, was put with the teach-back because Q2
-and Q8 together had left those messages without a place in the app.
+and Q8 together had left those messages without a place in the app. The follow-ups: F1 when
+to announce a task, F2 snooze against escalation, F3 the instance's daily summary.
 
 ## Requirements
 
@@ -96,8 +102,14 @@ and Q8 together had left those messages without a place in the app.
 
 - **R7** — The app SHALL show every kind of message the inbox holds: due care, overdue
   watering, due and assigned tasks, and frost warnings. A kind the app does not know SHALL be
-  shown as a general message rather than dropped.
-  - _dimension_: `domain_objects` · _status_: `confirmed` · _source_: Q2 = "Alle Arten"
+  shown as a general message rather than dropped. The one exception is the instance's daily
+  summary (`system.daily_summary`), which repeats care already announced and SHALL NOT be
+  shown.
+  - _dimension_: `domain_objects` · _status_: `confirmed` · _source_: Q2 = "Alle Arten"; F3 = "Nein, weglassen"
+- **R28** — The app SHALL hold a due-task message back until the day named in its
+  `data.due_date`, and announce it then if it is still open. An assignment by someone else
+  SHALL be shown as soon as it is found.
+  - _dimension_: `functional` · _status_: `confirmed` · _source_: F1 = "Am Fälligkeitstag"
 - **R8** — Care, tasks, frost and general messages SHALL each have their own Android
   notification channel, so the user can silence one in the system settings and keep the rest.
   - _dimension_: `functional` · _status_: `confirmed` · _source_: Q2 = "Alle Arten"
@@ -122,8 +134,10 @@ and Q8 together had left those messages without a place in the app.
   and the next due date SHALL be announced anew.
   - _dimension_: `domain_objects` · _status_: `confirmed` · _source_: teach-back item 3
 - **R14** — WHEN the instance raises an overdue watering to its next level, the app SHALL
-  announce it again and replace that plant's earlier watering notification.
-  - _dimension_: `functional` · _status_: `confirmed` · _source_: teach-back item 3
+  announce it again and replace that plant's earlier watering notification, also if the
+  earlier one was swiped away; this is the exception to R13 and R15. WHILE the watering is
+  postponed through R22, the app SHALL hold the new level back until that day has passed.
+  - _dimension_: `functional` · _status_: `confirmed` · _source_: teach-back item 3; F2 = "Zurückstellen gewinnt"
 - **R15** — WHEN the user swipes a notification away, it SHALL NOT come back for the same
   occasion, and the app SHALL NOT mark it as read or done on the instance.
   - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: Q6 = "Nur auf dem Handy weg"
@@ -182,24 +196,31 @@ and Q8 together had left those messages without a place in the app.
 Read from the backend source, not observed. Each point breaks a requirement above if the
 obvious implementation is taken.
 
+- **A task is announced when it is created (R28).** The instance writes the due-task entry
+  as soon as a task with a due date is created or edited, however far ahead, and does not
+  raise it again on the day. Shown as it arrives, it would announce the task the user has
+  just created and stay silent when it falls due.
 - **Entries are reused (R13).** A plant's care entry keeps its `key` and `created_at` across
   due dates; `data.task_key` and `data.due_date` change. The `key` alone therefore cannot
   tell whether an occasion was already announced. The list is sorted by `created_at`, so a
   reused entry can also sit far behind the first page.
 - **One care, two entries (R13, R16).** The morning run writes an entry of its own beside the
-  plant's entry. "Done" closes one and leaves the other unread. An app that reads only
-  unread entries would show the finished care again.
+  plant's entry. Confirming through the plant's entry, or outside the inbox, leaves the
+  morning entry unread; confirming through the morning entry closes both. An app that reads
+  only unread entries would therefore show finished care again.
 - **Snoozing leaves the inbox alone (R22).** The snooze route records the snooze but changes
-  neither the entry nor the task, so the entry stays unread. The app has to hold the
-  occasion back itself.
+  neither the entry nor the task, so the entry stays unread, and overdue watering keeps
+  rising in level regardless. The app has to hold the occasion back itself.
 - **A way to settle the last two.** The care dashboard the "Today" tab already reads takes
-  snoozes into account. Checking care entries against it before showing them is a candidate;
-  that it covers every case was not verified.
+  snoozes into account. Checking care entries against it before showing them is a candidate.
+  A snoozed reminder stays listed there as upcoming, so its urgency counts, not its
+  presence; and where rain has deferred a watering, that date overrides the snooze.
 - **Quiet hours do not hold back the inbox (R17).** They only stop the instance's own
   delivery channels. An entry written at night is in the inbox at once.
-- **Care comes once a day.** The morning run is at 06:05 UTC, or by 06:25 UTC when weather
-  data is in use; overdue watering is raised at 12:00 UTC. Hourly checks add up to an hour of
-  delay to that, plus whatever Android defers.
+- **Care comes about once a day.** The morning run is at 06:05 UTC, or by 06:25 UTC when weather
+  data is in use; overdue watering is raised at 12:00 UTC. A daily task
+  generation without a fixed time can announce due watering at another hour. Hourly checks
+  add up to an hour of delay to that, plus whatever Android defers.
 
 ## Surviving assumptions / open risks
 
@@ -214,10 +235,19 @@ obvious implementation is taken.
   device before anything is built on R1.
 - **The vendored schema is behind the backend.** `act` takes a `task_key` there that makes
   "Done" safe to repeat; the vendored schema lacks it, as it lacks `acted_action_id`. The
-  schema should be refreshed first.
+  schema should be refreshed first, which needs a release newer than `v0.6.1`: the latest
+  published one has neither.
 - **Released instances may behave differently.** The schema is from release `v0.2.0`, the
-  behaviour described above from the newer `develop`. Which of it a released instance already
-  shows was not checked; it needs a test instance.
+  behaviour described above from the newer `develop`. In `v0.6.1`, by its source, confirming
+  care makes the plant's entry unread at once for the next, future due date. Without a
+  counterpart to R28 for care, the app would announce the next watering right after "Done".
+  Holding care back until its due date as well is the plain remedy; whether to require a
+  minimum instance version instead is open.
+  - _status_: `assumed`
+- **Tasks already there when switching on.** R6 counts existing messages as known. That a
+  task due only later is still announced on its day, and that a task moved to a new date is
+  announced on that date, is the consistent reading of R28, not a stated wish.
+  - _status_: `assumed`
 - **New dependency.** Checking in the background calls for WorkManager, which ADR 0001 does
   not list. It should be recorded there when R-11 is built.
 - **"Done" ahead of time.** The instance refuses to confirm care that is not due yet. R23
