@@ -230,8 +230,8 @@ obvious implementation is taken.
   raise it again on the day. Shown as it arrives, it would announce the task the user has
   just created and stay silent when it falls due.
 - **Some tasks never reach the inbox (R28).** The next occurrence of a recurring task is
-  created without an entry, and so are tasks started from a workflow or cloned. This holds
-  until someone edits the task.
+  created without an entry, and so are tasks started from a workflow or cloned, which
+  includes spreading a bed task over its plants. This holds until someone edits the task.
 - **Read is not done (R16, R28).** Reading an entry sets only `read_at`. `acted_at` is set by
   acting on it, dismissing it included, and by completing or skipping the task or removing
   its date; a reopened task keeps the stamp. Neither the due day nor a moved date makes a read task
@@ -295,8 +295,10 @@ obvious implementation is taken.
   because it has no inbox entry. The backend already plans one as its feature F-37
   (`nolte/kamerplanter#1061`, sprint 11, not started on 2026-12-30). R2 therefore stays as it
   is, and the gap remains until the connected instance runs a release that contains F-37.
-- **Workflow and cloned tasks.** They have no inbox entry either, and F-37 explicitly leaves
-  them out. No planned backend work was found for them, so the app stays silent about them.
+- **Workflow and cloned tasks.** They have no inbox entry either, nor do the tasks made by
+  spreading a bed task over its plants. F-37 explicitly leaves workflow and cloned tasks out;
+  `nolte/kamerplanter#3473` reports the gap. Until a release fixes it, the app stays silent
+  about them.
 - **Care read before its due day.** F4 settled this for tasks. That care is announced on its
   day all the same is the consistent reading of F7, not a stated wish.
   - _status_: `assumed`
