@@ -269,11 +269,11 @@ Standing at the plant, the user records a watering or a feeding — amount, fert
 EC/pH where measured — so the instance's history reflects what was actually done. O-4 is the
 closest existing outcome (recording at the plant); whether it needs its own is open.
 
-### R-11 — Be reminded when care is due
+### R-11 — Be notified on the phone when something needs attention
 
 ```yaml
 id: R-11
-title: Be reminded when care is due
+title: Be notified on the phone when something needs attention
 detail: coarse
 outcomes: [O-3]
 target_sprint: null
@@ -281,9 +281,13 @@ mvp: false
 status: proposed
 ```
 
-The phone notifies the user when a plant needs attention, without the app being open. How a
-self-hosted instance reaches the device — periodic polling or a push service — is an open
-architecture decision that requirements elicitation has to settle first.
+The messages in the instance's notification inbox — due care, overdue watering, tasks, frost
+warnings — appear as Android notifications without the app being open, and care can be
+confirmed or put off until tomorrow from the notification itself. The app polls the instance
+about once an hour; push delivery is out of scope. O-3 is the closest existing outcome,
+though it speaks of plants while tasks and frost reach beyond them. Requirements are
+confirmed in [`requirements/android-notifications.md`](requirements/android-notifications.md)
+(`U_gate` 0.8); the item stays `coarse` until it is scheduled and decomposed.
 
 ### R-12 — Change a plant's phase and its details from the phone
 
