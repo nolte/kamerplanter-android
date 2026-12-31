@@ -8,8 +8,15 @@ created: 2026-12-31
 ended: null
 verifies_sprint_value: null
 consistency_check:
-  performed_at: null
-  findings: []
+  - performed_at: 2026-12-31
+    agent_version: feature-consistency-reviewer@3f65a8a
+    findings:
+      - kind: drift
+        target: project/requirements/android-notifications.md R14 (raised level after Today)
+        resolution: proceed
+      - kind: prior-art
+        target: F-13 acceptance-6, core/network/.../PlantDataChanges.kt:18-20
+        resolution: proceed
 ---
 
 ## Description
@@ -24,7 +31,7 @@ Decomposed from `project/requirements/android-notifications.md` (R5, R31).
 
 - [ ] **acceptance-1** While notifications have never been switched on, "Today" shows a hint that leads to the switch.
 - [ ] **acceptance-2** Once dismissed, or once notifications were switched on, the hint does not return.
-- [ ] **acceptance-3** While "Today" is on the screen, a check that finds newly due care refreshes the list and posts no care notification, then or later.
+- [ ] **acceptance-3** While "Today" is on the screen, a check that finds newly due care refreshes the list and posts no care notification; the same due date is not posted later either, except when an overdue watering is raised to its next level.
 - [ ] **acceptance-4** While "Today" is on the screen, tasks, frost and general messages appear as notifications as usual.
 
 ## Test hooks
@@ -36,8 +43,17 @@ Decomposed from `project/requirements/android-notifications.md` (R5, R31).
 
 ## Consistency notes
 
-Not checked yet.
+**2026-12-31, first pass (`feature-consistency-reviewer@3f65a8a`).** No duplication.
+
+**Raised watering — `proceed`, criterion reworded.** The draft ruled out any later care
+notification, which contradicted R14.
+
+**Reload signal — `proceed`.** `PlantDataChanges` already makes "Today" reload (F-13
+acceptance-6). It was documented as firing after the app's own writes; the check becomes a
+second sender and the comment changes with it.
 
 ## Risks
 
 - Visibility has to follow the screen's lifecycle. A flag left on would swallow care messages.
+- If the refresh fails, "Today" says so and offers a retry. The care counts as announced even so,
+  because the user is in front of the view that names the failure.

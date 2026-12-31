@@ -121,7 +121,7 @@ F11 a teach-back on care read early and care seen in "Today".
   ask for the permission again by itself.
   - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: F10 item 1
 
-- **R35** — WHILE the instance is at a private address and Android withholds the local network
+- **R35** — WHEN a check does not reach the instance while Android withholds the local network
   permission, the app SHALL NOT treat the instance as merely unreachable (R25): the settings
   SHALL name the missing permission beside the switch, with a way to grant it.
   - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: implementation plan approved 2026-12-31

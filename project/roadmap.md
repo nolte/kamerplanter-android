@@ -297,11 +297,13 @@ confirmed in [`requirements/android-notifications.md`](requirements/android-noti
 (`U_gate` 0.8), which is what let it reach `fine`. Decomposed into
 [`features/switch-on-notifications.md`](features/switch-on-notifications.md) (F-15),
 [`features/show-inbox-messages.md`](features/show-inbox-messages.md) (F-16),
-[`features/act-on-a-notification.md`](features/act-on-a-notification.md) (F-17) and
-[`features/notifications-in-today.md`](features/notifications-in-today.md) (F-18).
+[`features/act-on-a-notification.md`](features/act-on-a-notification.md) (F-17),
+[`features/notifications-in-today.md`](features/notifications-in-today.md) (F-18) and
+[`features/announce-once-on-time.md`](features/announce-once-on-time.md) (F-19).
 
 - [ ] Switch notifications on and see that they work
-- [ ] Be shown each message once, on the right day
+- [ ] See what the instance has to say as notifications
+- [ ] Be told once, and on the right day
 - [ ] Open, confirm or postpone from the notification
 - [ ] Learn of notifications in "Today", and not be told there twice
 

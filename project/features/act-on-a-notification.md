@@ -8,8 +8,18 @@ created: 2026-12-31
 ended: null
 verifies_sprint_value: null
 consistency_check:
-  performed_at: null
-  findings: []
+  - performed_at: 2026-12-31
+    agent_version: feature-consistency-reviewer@3f65a8a
+    findings:
+      - kind: overlap
+        target: F-14 acceptance-1, -2, -7 ↔ F-17 acceptance-3 to -5
+        resolution: proceed
+      - kind: prior-art
+        target: core/network/.../NetworkPlantActionsClient.kt:190-200 (confirm on the care route)
+        resolution: proceed
+      - kind: drift
+        target: core/connection/.../Connection.kt:105-111 (role read at connect time, may be null)
+        resolution: proceed
 ---
 
 ## Description
@@ -42,10 +52,20 @@ Decomposed from `project/requirements/android-notifications.md` (R19–R24, R29)
 
 ## Consistency notes
 
-Not checked yet.
+**2026-12-31, first pass (`feature-consistency-reviewer@3f65a8a`).** No duplication.
+
+**Overlap with F-14 — `proceed`.** Both confirm and snooze care. The surfaces differ, and so
+does the handling: F-14 holds an answer for an undo, this one sends at once (R21). They share
+the snooze call in `core/network/`, which this feature adds and F-14 will use.
+
+**Two ways to confirm — `proceed`.** The plant page confirms on the care route. "Done" goes
+through the inbox entry instead, because only that route recognises a repetition by its task.
+It announces the change to the rest of the app the same way.
 
 ## Risks
 
+- The role is read when connecting and may be unknown or have changed since. An unknown role
+  is offered both answers; a refusal then brings the notification back (acceptance-5).
 - On `v0.6.1` a repeated "Done" is not recognised as a repetition. The app therefore never
   retries, also not when the answer was lost on the way back.
 - A backend newer than `v0.6.1` refuses "Done" before the care's UTC day begins, one or two

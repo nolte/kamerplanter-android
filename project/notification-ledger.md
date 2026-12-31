@@ -36,7 +36,7 @@ come from [`requirements/android-notifications.md`](requirements/android-notific
 - **Update key:** `care:<plant>:<kind>`
 - **Stale when:** answered, confirmed or read elsewhere, or disconnected
 - **In-app path:** "Today" tab and the plant's page
-- **Test hook:** F-16 acceptance-1 to -3, F-18 acceptance-3
+- **Test hook:** F-16 acceptance-1, F-19 acceptance-1 to -3, F-18 acceptance-3
 
 ## Watering is overdue and rose a level
 
@@ -51,7 +51,7 @@ come from [`requirements/android-notifications.md`](requirements/android-notific
 - **Update key:** `care:<plant>:watering`, replacing the due message
 - **Stale when:** as for due care
 - **In-app path:** "Today" tab and the plant's page
-- **Test hook:** F-16 acceptance-4
+- **Test hook:** F-16 acceptance-1, F-19 acceptance-4
 
 ## A task is due
 
@@ -66,7 +66,7 @@ come from [`requirements/android-notifications.md`](requirements/android-notific
 - **Update key:** `task.due:<task>`
 - **Stale when:** completed, moved or read elsewhere, or disconnected
 - **In-app path:** none beyond the message view (R20); see Deviations
-- **Test hook:** F-16 acceptance-1, -2
+- **Test hook:** F-16 acceptance-1, F-19 acceptance-1
 
 ## A task was assigned to the user
 
@@ -81,7 +81,7 @@ come from [`requirements/android-notifications.md`](requirements/android-notific
 - **Update key:** `task.assigned:<task>`
 - **Stale when:** read or completed elsewhere, or disconnected
 - **In-app path:** none beyond the message view (R20); see Deviations
-- **Test hook:** F-16 acceptance-1, -2
+- **Test hook:** F-16 acceptance-1, F-19 acceptance-1
 
 ## Frost is expected
 
@@ -96,7 +96,7 @@ come from [`requirements/android-notifications.md`](requirements/android-notific
 - **Update key:** `frost:<site>:<date>`
 - **Stale when:** the night has passed, read elsewhere, or disconnected
 - **In-app path:** none beyond the message view (R20); see Deviations
-- **Test hook:** F-16 acceptance-1, -2
+- **Test hook:** F-16 acceptance-1, F-19 acceptance-6
 
 ## The instance sends a kind the app does not know
 
@@ -111,16 +111,16 @@ come from [`requirements/android-notifications.md`](requirements/android-notific
 - **Update key:** `message:<entry>`
 - **Stale when:** read elsewhere, or disconnected
 - **In-app path:** none beyond the message view (R20); see Deviations
-- **Test hook:** F-16 acceptance-1
+- **Test hook:** F-16 acceptance-2
 
 ## Events without a channel
 
 - **The instance's daily summary** (`system.daily_summary`): gate 1 (silence). It repeats care
-  already announced. In-app path: "Today". Test hook: F-16 acceptance-1.
+  already announced. In-app path: "Today". Test hook: F-16 acceptance-3.
 - **The instance cannot be reached:** gate 1 (silence), a recoverable failure. In-app path: the
-  time of the last successful check in the settings. Test hook: F-15 acceptance-4.
+  time of the last successful check in the settings. Test hook: F-15 acceptance-3.
 - **The instance refuses the credential:** gate 1 (silence) by decision (R26). In-app path: the
-  reason beside the switch. Test hook: F-15 acceptance-5.
+  reason beside the switch. Test hook: F-15 acceptance-4.
 
 ## Deviations
 
