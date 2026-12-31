@@ -66,6 +66,13 @@ R-9 reached `fine` the same day through `requirements/todays-care.md`, as the ov
 above requires.
 -->
 
+<!--
+Recorded operator deviation, 2026-12-31, from the same stabilisation gate, for R-11 only. The
+operator approved the implementation plan of that day, which proposed building R-11 ahead of
+stabilisation. As with R-9, the item stays `proposed` and its features stay `draft` without a
+sprint; the test hooks in the feature files record what exists.
+-->
+
 ### R-1 — Connect the app to a self-hosted kamerplanter instance
 
 ```yaml
@@ -274,7 +281,7 @@ closest existing outcome (recording at the plant); whether it needs its own is o
 ```yaml
 id: R-11
 title: Be notified on the phone when something needs attention
-detail: coarse
+detail: fine
 outcomes: [O-3]
 target_sprint: null
 mvp: false
@@ -287,7 +294,18 @@ confirmed or put off until tomorrow from the notification itself. The app polls 
 about once an hour; push delivery is out of scope. O-3 is the closest existing outcome,
 though it speaks of plants while tasks and frost reach beyond them. Requirements are
 confirmed in [`requirements/android-notifications.md`](requirements/android-notifications.md)
-(`U_gate` 0.8); the item stays `coarse` until it is scheduled and decomposed.
+(`U_gate` 0.8), which is what let it reach `fine`. Decomposed into
+[`features/switch-on-notifications.md`](features/switch-on-notifications.md) (F-15),
+[`features/show-inbox-messages.md`](features/show-inbox-messages.md) (F-16),
+[`features/act-on-a-notification.md`](features/act-on-a-notification.md) (F-17),
+[`features/notifications-in-today.md`](features/notifications-in-today.md) (F-18) and
+[`features/announce-once-on-time.md`](features/announce-once-on-time.md) (F-19).
+
+- [ ] Switch notifications on and see that they work
+- [ ] See what the instance has to say as notifications
+- [ ] Be told once, and on the right day
+- [ ] Open, confirm or postpone from the notification
+- [ ] Learn of notifications in "Today", and not be told there twice
 
 ### R-12 — Change a plant's phase and its details from the phone
 

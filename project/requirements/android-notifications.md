@@ -26,6 +26,11 @@ confirmed both the same day (F11); they are now part of R16 and R31.
 
 A device trial the same day answered whether a background check reaches the home network;
 the result is under "Surviving assumptions / open risks". R14 was reworded, not changed.
+
+Revisited on 2026-12-31 before implementation. The backend announces every task on its due day
+since `7c4e4d55d` (nolte/kamerplanter#3480), which no release contains yet; the affected
+points below name both behaviours. R35 was added: the operator approved it with the
+implementation plan of that day.
 -->
 
 ## Bounded context
@@ -115,6 +120,11 @@ F11 a teach-back on care read early and care seen in "Today".
   or withdrawn, the switch SHALL say so and lead to the system settings. The app SHALL NOT
   ask for the permission again by itself.
   - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: F10 item 1
+
+- **R35** — WHEN a check does not reach the instance while Android withholds the local network
+  permission, the app SHALL NOT treat the instance as merely unreachable (R25): the settings
+  SHALL name the missing permission beside the switch, with a way to grant it.
+  - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: implementation plan approved 2026-12-31
 
 ### What is shown
 
@@ -233,11 +243,17 @@ F11 a teach-back on care read early and care seen in "Today".
 Read from the backend source, not observed. Each point breaks a requirement above if the
 obvious implementation is taken.
 
-- **A task is announced when it is created (R28).** The instance writes the due-task entry
+- **From `7c4e4d55d` on, a task is announced on its due day (R28).** The entry is written on
+  that day (UTC), for every task with a due date: follow-ups of a series, workflow and cloned
+  tasks and those the instance generates included. A task moved to a later day has its entry
+  closed until then, and one read before its due day becomes unread on it. The next two points
+  describe `v0.6.1` and older, which the app still has to handle; holding a message back until
+  its due day is right for both.
+- **There, a task is announced when it is created (R28).** The instance writes the due-task entry
   as soon as a task with a due date is created or edited, however far ahead, and does not
   raise it again on the day. Shown as it arrives, it would announce the task the user has
   just created and stay silent when it falls due.
-- **Some tasks never reach the inbox (R28).** The next occurrence of a recurring task is
+- **There, some tasks never reach the inbox (R28).** The next occurrence of a recurring task is
   created without an entry, and so are tasks started from a workflow or cloned, which
   includes spreading a bed task over its plants, and the tank maintenance and substrate flush
   tasks the instance generates itself. This holds until someone edits the task.
@@ -246,8 +262,9 @@ obvious implementation is taken.
   raised because Home Assistant cannot be reached.
 - **Read is not done (R16, R28).** Reading an entry sets only `read_at`. `acted_at` is set by
   acting on it, dismissing it included, and by completing or skipping the task or removing
-  its date; a reopened task keeps the stamp. Neither the due day nor a moved date makes a read task
-  entry unread again. A check that asks for unread entries only would miss an open task the
+  its date. Up to `v0.6.1`, a reopened task keeps the stamp, and neither the due day nor a moved
+  date makes a read task entry unread again; on `develop`, a reopened task's entry is unread
+  again once it is due. A check that asks for unread entries only would miss an open task the
   user has already read about.
 - **`v0.6.1` announces care too early (R28).** By its source, confirming a watering outside
   the inbox or through the morning entry makes the plant's entry unread at once for the next,
@@ -259,7 +276,11 @@ obvious implementation is taken.
   inbox entry is refused before that day begins, which in Germany is one or two hours after
   local midnight.
   `v0.6.1` has no such refusal in its source.
-- **A frost entry names one date (R30).** `data.expected_date` does not say whether the night
+- **An overdue level is an entry of its own (R14).** Its type is `care.watering.escalation`;
+  it copies the reminder's `data`, adds `escalation_level`, and names the reminder in
+  `parent_notification_key`. The reminder keeps its type and carries the same level.
+- **A frost entry names one date (R30).** Its type is `frost_forecast_warning`; `weather.frost`
+  is only reserved in the source. `data.expected_date` does not say whether the night
   before or after that date is meant. Counting the night as passed once the date is over is
   the safe reading.
 - **Entries are reused (R13).** A plant's care entry keeps its `key` and `created_at` across
@@ -268,16 +289,19 @@ obvious implementation is taken.
   reused entry can also sit far behind the first page.
 - **One care, two entries (R13, R16).** The morning run writes an entry of its own beside the
   plant's entry. Confirming through the plant's entry, or outside the inbox, leaves the
-  morning entry unread; confirming through the morning entry closes both. An app that reads
-  only unread entries would therefore show finished care again.
-- **Snoozing leaves the inbox alone (R22).** The snooze route records the snooze but changes
-  neither the entry nor the task, so the entry stays unread, and overdue watering keeps
-  rising in level regardless. The app has to hold the occasion back itself. Backend feature
-  F-37 is planned to move both along with the snooze; older instances keep today's behaviour.
+  morning entry unread. Confirming through the morning entry closes both on `develop`; on
+  `v0.6.1` it leaves the plant's entry unread for the next due date. An app that reads only
+  unread entries would therefore show finished care again.
+- **Up to `v0.6.1`, snoozing leaves the inbox alone (R22).** The snooze route records the
+  snooze but changes neither the entry nor the task, so the entry stays unread, and overdue
+  watering keeps rising in level regardless. There the app has to hold the occasion back
+  itself. Since `d79293b20` (nolte/kamerplanter#3481, in no release yet) the task and the
+  plant's entry move to the new date and the overdue entries are closed.
 - **A way to settle the last two.** The care dashboard the "Today" tab already reads takes
   snoozes into account. Checking care entries against it before showing them is a candidate.
   A snoozed reminder stays listed there as upcoming, so its urgency counts, not its
-  presence; and where rain has deferred a watering, that date overrides the snooze.
+  presence. Where rain has deferred a watering, that date overrides the snooze up to
+  `v0.6.1`; on `develop` the snooze replaces it.
 - **Quiet hours do not hold back the inbox (R17).** They only stop the instance's own
   delivery channels. An entry written at night is in the inbox at once.
 - **Care comes about once a day.** The morning run is at 06:05 UTC, or by 06:25 UTC when weather
@@ -305,40 +329,30 @@ obvious implementation is taken.
 - **A missing local network permission looks like an unreachable instance.** Without the
   permission the connection did not fail at once but only after 7 to 8 seconds, mostly as a
   timeout, while the internet stayed reachable. Under R25 the app would stay silent for good.
-  It has to check the permission itself before each check; what it then shows the user was
-  not asked.
+  It has to look at the permission when a check does not reach the instance; R35 says what it
+  then shows.
 - **The vendored schema is behind the backend.** `act` takes a `task_key` there that makes
   "Done" safe to repeat; the vendored schema lacks it, as it lacks `acted_action_id`. The
-  schema should be refreshed first, which needs a release newer than `v0.6.1`: the latest
-  published one has neither.
+  app declares the inbox routes by hand, as it does for care, and sends `task_key` regardless:
+  an older instance ignores it. There a repeated "Done" is not safe, so nothing is retried.
 - **Released instances may behave differently.** The schema is from release `v0.2.0`, the
   behaviour described above mostly from the newer `develop`. Beyond the early care entry
   covered by R28, what a released instance does differently was not checked; it needs a test
   instance.
-- **Recurring tasks wait for the backend.** R28 cannot announce a follow-up occurrence,
-  because it has no inbox entry. The backend already plans one as its feature F-37
-  (`nolte/kamerplanter#1061`, sprint 11, not started on 2026-12-30). R2 therefore stays as it
-  is, and the gap remains until the connected instance runs a release that contains F-37.
-  Even then, a series whose open occurrence has neither an entry nor an assignee stays silent
-  until someone edits it.
-- **Workflow and cloned tasks.** They have no inbox entry either, nor do the tasks made by
-  spreading a bed task over its plants. F-37 explicitly leaves workflow and cloned tasks out;
-  `nolte/kamerplanter#3473` reports the gap, together with the tasks the instance generates
-  itself. Until a release fixes it, the app stays silent about them.
+- **Follow-up, workflow and cloned tasks wait for a release.** `7c4e4d55d` announces them;
+  `v0.6.1` does not. R2 therefore stays as it is, and the app stays silent about them until the
+  connected instance runs a release that contains the change.
 - **Assigning a task to oneself.** The assignment message does not say who assigned it, so a
   task the user gives to themselves is announced at once too.
-- **New dependency.** Checking in the background calls for WorkManager, which ADR 0001 does
-  not list. It should be recorded there when R-11 is built.
 - **"Done" ahead of time.** A backend newer than `v0.6.1` refuses it through the inbox entry
   for care not due yet. R23 covers the refusal; whether it needs wording of its own was not asked.
 - **Tasks and frost live only in the notification.** With no list in the app (Q8), such a
   message is found only in the web interface once swiped away. The Android notification spec
   asks that every notified event also be reachable in the app. The user chose this knowingly;
   R20 narrows the gap and R-13 (calendar) would close it for tasks.
-- **Notification ledger.** That same spec requires `project/notification-ledger.md`, one row
-  per event, before implementation. It does not exist yet.
+- **Notification ledger.** One row per event, in [`../notification-ledger.md`](../notification-ledger.md).
 - **Outcome.** R-11 cites O-3, which speaks of plants that need attention. Tasks and frost
   warnings reach beyond it; whether they need an outcome of their own is open.
 - **Stabilisation gate.** R-11 is `mvp: false`; the mission spec forbids it going `active`
-  before the MVP is stabilised. This artefact lets the item reach `detail: fine`; it does
-  not lift that gate.
+  before the MVP is stabilised. The operator decided on 2026-12-31 to build it regardless; the
+  deviation is recorded in `project/roadmap.md`.
