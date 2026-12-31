@@ -109,8 +109,12 @@ class SessionRefresher(
 
         val body = response.takeIf { it.isSuccessful }?.body()
             // Only the instance refusing the token itself proves it is spent. A 502 from a
-            // proxy in front of a restarting instance proves nothing.
-            ?: return if (response.code() in TOKEN_REFUSED) abandon() else Outcome.Undecided
+            // proxy in front of a restarting instance proves nothing, nor does a stranger's 401.
+            ?: return if (response.code() in TOKEN_REFUSED && response.isFromInstance()) {
+                abandon()
+            } else {
+                Outcome.Undecided
+            }
 
         val session = Credential.Session(
             accessToken = body.accessToken,

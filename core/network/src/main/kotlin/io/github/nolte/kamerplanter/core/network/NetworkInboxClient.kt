@@ -176,14 +176,6 @@ internal data class SnoozeRequest(
     @SerialName("snooze_days") val snoozeDays: Int,
 )
 
-/**
- * Whether this can be the instance's own answer: it always speaks JSON, errors included.
- *
- * A check also runs in a foreign Wi-Fi, where another device may hold the instance's address
- * and refuse a request it does not know. That must not count as the credential being refused.
- */
-private fun Response<*>.isFromInstance(): Boolean = headers()["Content-Type"]?.contains("json") == true
-
 /** An entry, or `null` where it lacks what every reader needs: a key and a type. */
 private fun JsonElement.asInboxEntry(): InboxEntry? {
     val fields = this as? JsonObject ?: return null
