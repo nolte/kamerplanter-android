@@ -190,7 +190,8 @@ class NetworkPlantActionsClient @Inject constructor(
 
     override suspend fun confirmCare(plantKey: String, kind: String): ActionOutcome =
         runCatchingCancellable {
-            val (retrofit, tenant) = target()
+            // An older instance records the care again for every copy that arrives.
+            val (retrofit, tenant) = target(resendsAfterLoss = false)
             retrofit.create(RawCareApi::class.java)
                 .confirm(tenant, plantKey, ConfirmRequest(reminderType = kind))
                 .bodyOrThrow()
@@ -207,11 +208,11 @@ class NetworkPlantActionsClient @Inject constructor(
      * connection the same way it handles a refused one — three copies of the same null check
      * is how one of them ends up missing it.
      */
-    private suspend fun target(): Pair<Retrofit, String> {
+    private suspend fun target(resendsAfterLoss: Boolean = true): Pair<Retrofit, String> {
         val connection = connections.connection.first()
             ?: throw NotConnected()
         val credential = credentials.load()
-        return apis.create(connection.baseUrl) { credential } to connection.tenantSlug
+        return apis.create(connection.baseUrl, resendsAfterLoss) { credential } to connection.tenantSlug
     }
 
     private fun <T> Response<T>.bodyOrThrow(): T {

@@ -208,6 +208,50 @@ class NetworkInboxClientTest {
     }
 
     @Test
+    fun `tells the plant's own care entry from the one of the morning`() = runTest {
+        fun entry(key: String, group: String, type: String = "care.watering") =
+            """{"key":"$key","notification_type":"$type","group_key":"$group",
+                "data":{"plant_key":"p1","reminder_type":"watering"}}"""
+        page(entry("n1", "care.watering:p1"), entry("n2", "care:u1:watering"), entry("n3", "task.due:t1", "task.due"))
+
+        assertEquals(listOf(true, false, false), loaded().map { it.followsCare })
+    }
+
+    @Test
+    fun `reads open care tasks of both statuses, with the kind in a field or in the name`() = runTest {
+        answer(
+            """[{"key":"t1","name":"Monstera — watering","reminder_type":"watering","entity_key":"p1",
+                 "due_date":"2026-12-31T00:00:00Z"},
+                {"key":"t2","name":"A — B — pest_check","entity_key":"p2","due_date":"2027-01-02T00:00:00Z"},
+                {"key":"t3","name":"no kind","entity_key":"p3","due_date":"2027-01-02T00:00:00Z"},
+                {"key":"t4","name":"no day — watering","entity_key":"p4","due_date":null}]""",
+        )
+        answer("[]")
+
+        assertEquals(
+            listOf(
+                OpenCare("t1", "p1", "watering", LocalDate.of(2026, 12, 31)),
+                OpenCare("t2", "p2", "pest_check", LocalDate.of(2027, 1, 2)),
+            ),
+            client().loadOpenCare(),
+        )
+        assertEquals(
+            listOf("pending", "in_progress").map {
+                "/api/v1/t/demo/tasks?category=care_reminder&status=$it&offset=0&limit=200"
+            },
+            List(2) { server.takeRequest().path },
+        )
+    }
+
+    @Test
+    fun `open care that cannot be read in full is absent, not empty`() = runTest {
+        answer("[]")
+        answer("""{"detail":"down"}""", status = 500)
+
+        assertNull(client().loadOpenCare())
+    }
+
+    @Test
     fun `reads the quiet hours`() = runTest {
         answer(
             """{"user_key":"u1","quiet_hours":
