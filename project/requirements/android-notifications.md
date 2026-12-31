@@ -23,6 +23,9 @@ Revisited the same day to settle the open points (F4 to F10): R6, R16 and R28 we
 R29 to R34 added, and seven assumptions became requirements.
 The review of that change added two new ones and the gap for recurring tasks. The operator
 confirmed both the same day (F11); they are now part of R16 and R31.
+
+A device trial the same day answered whether a background check reaches the home network;
+the result is under "Surviving assumptions / open risks". R14 was reworded, not changed.
 -->
 
 ## Bounded context
@@ -157,8 +160,10 @@ F11 a teach-back on care read early and care seen in "Today".
   - _dimension_: `domain_objects` · _status_: `confirmed` · _source_: teach-back item 3
 - **R14** — WHEN the instance raises an overdue watering to its next level, the app SHALL
   announce it again and replace that plant's earlier watering notification, also if the
-  earlier one was swiped away; this is the exception to R13, R15 and R31. WHILE the watering is
-  postponed through R22, the app SHALL hold the new level back until that day has passed.
+  earlier one was swiped away or the watering was already shown in "Today"; this is the
+  exception to R13, R15 and the last sentence of R31. WHILE the user is looking at "Today",
+  the app SHALL refresh the list instead, as R31 says. WHILE the watering is postponed
+  through R22, the app SHALL hold the new level back until that day has passed.
   - _dimension_: `functional` · _status_: `confirmed` · _source_: teach-back item 3; F2 = "Zurückstellen gewinnt"
 - **R15** — WHEN the user swipes a notification away, it SHALL NOT come back for the same
   occasion, and the app SHALL NOT mark it as read or done on the instance.
@@ -287,9 +292,21 @@ obvious implementation is taken.
   accepted price of Q1; push remains the possible follow-up.
 - **Android may check less often.** Battery saving can stretch the hour considerably, and a
   force-stopped app does not check at all. R34 makes this visible but does not prevent it.
-- **Reaching the home network in the background.** The app holds `ACCESS_LOCAL_NETWORK` for
-  private addresses. That the grant also serves a background check has to be tried on a
-  device before anything is built on R1.
+- **Reaching the home network in the background: it works.** Tried on 2026-12-30 on a Pixel 7a
+  (Android 17, `targetSdk` 37) with a separate probe app: one-off WorkManager jobs that
+  requested a page from a test server in the same Wi-Fi. With `ACCESS_LOCAL_NETWORK` granted
+  they reached it from the background, and also when Android had to start the dead app for the
+  job. Not covered: the app itself, a real instance, an hourly job.
+- **The check is late while the phone sleeps.** In deep Doze a job that was already running
+  reached neither the home network nor the internet, and a waiting one started only in a
+  maintenance window. The trial opened that window by hand, so how far apart the windows are
+  over a night is unknown. Battery saver held a job back as well. The hour in R1 is therefore
+  a target, not a promise.
+- **A missing local network permission looks like an unreachable instance.** Without the
+  permission the connection did not fail at once but only after 7 to 8 seconds, mostly as a
+  timeout, while the internet stayed reachable. Under R25 the app would stay silent for good.
+  It has to check the permission itself before each check; what it then shows the user was
+  not asked.
 - **The vendored schema is behind the backend.** `act` takes a `task_key` there that makes
   "Done" safe to repeat; the vendored schema lacks it, as it lacks `acted_action_id`. The
   schema should be refreshed first, which needs a release newer than `v0.6.1`: the latest
