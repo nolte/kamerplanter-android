@@ -6,8 +6,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import io.github.nolte.kamerplanter.core.connection.ConnectionClient
 import io.github.nolte.kamerplanter.core.network.CareOverviewClient
+import io.github.nolte.kamerplanter.core.network.InboxClient
 import io.github.nolte.kamerplanter.core.network.NetworkCareOverviewClient
 import io.github.nolte.kamerplanter.core.network.NetworkConnectionClient
+import io.github.nolte.kamerplanter.core.network.NetworkInboxClient
 import io.github.nolte.kamerplanter.core.network.NetworkPestDetectionClient
 import io.github.nolte.kamerplanter.core.network.NetworkPlantActionsClient
 import io.github.nolte.kamerplanter.core.network.NetworkPlantCaptureClient
@@ -63,4 +65,9 @@ internal interface ConnectionClientModule {
     @Binds
     @Singleton
     fun bindCareOverviewClient(impl: NetworkCareOverviewClient): CareOverviewClient
+
+    /** Reads the notification inbox and answers care from it (R-11). */
+    @Binds
+    @Singleton
+    fun bindInboxClient(impl: NetworkInboxClient): InboxClient
 }

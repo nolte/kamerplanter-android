@@ -104,6 +104,16 @@ class NetworkDiaryWriteTest {
         assertTrue(sent(attachmentsPath).isEmpty())
     }
 
+    /** The route names no tenant; without the header the instance looks in the user's personal one. */
+    @Test
+    fun `confirming care names the connected tenant`() = runTest {
+        bodies["/api/v1/care-reminders/plants/p1/confirm"] = "{}"
+
+        assertEquals(ActionOutcome.Done, client().confirmCare("p1", "watering"))
+
+        assertEquals("demo", server.takeRequest().getHeader("X-Active-Tenant"))
+    }
+
     @Test
     fun `a photo is uploaded first and the entry references what came back`() = runTest {
         val outcome = client().addEntry(

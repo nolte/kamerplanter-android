@@ -40,9 +40,17 @@ class InstanceApiFactory @Inject constructor(
      * [credential] is read per request rather than captured, so a session refreshed mid-flight
      * takes effect without rebuilding anything — which is exactly what the authenticator does
      * when a call comes back 401.
+     *
+     * [resendsAfterLoss] is OkHttp's habit of sending a request again when the connection broke
+     * before an answer came. That is no help for a write the instance would carry out twice.
      */
-    fun create(baseUrl: String, credential: () -> Credential = { Credential.None }): Retrofit {
+    fun create(
+        baseUrl: String,
+        resendsAfterLoss: Boolean = true,
+        credential: () -> Credential = { Credential.None },
+    ): Retrofit {
         val client = httpClient.newBuilder()
+            .retryOnConnectionFailure(resendsAfterLoss)
             .addInterceptor(CredentialInterceptor(credential))
             // Attached unconditionally: deciding here would mean calling `credential()` at
             // build time, which is a snapshot of something the KDoc above promises is read

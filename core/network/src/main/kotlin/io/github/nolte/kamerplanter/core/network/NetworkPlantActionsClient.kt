@@ -17,6 +17,7 @@ import retrofit2.Retrofit
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -189,9 +190,9 @@ class NetworkPlantActionsClient @Inject constructor(
 
     override suspend fun confirmCare(plantKey: String, kind: String): ActionOutcome =
         runCatchingCancellable {
-            val (retrofit, _) = target()
+            val (retrofit, tenant) = target()
             retrofit.create(RawCareApi::class.java)
-                .confirm(plantKey, ConfirmRequest(reminderType = kind))
+                .confirm(tenant, plantKey, ConfirmRequest(reminderType = kind))
                 .bodyOrThrow()
             // Announced only on success, and only after the instance has answered: a list
             // reloaded on an optimistic guess would show the old state again a moment later.
@@ -375,8 +376,10 @@ class NetworkPlantActionsClient @Inject constructor(
 
     private interface RawCareApi {
 
+        /** No tenant in the path: without the header the instance looks in the user's personal one. */
         @POST("api/v1/care-reminders/plants/{plant_key}/confirm")
         suspend fun confirm(
+            @Header("X-Active-Tenant") tenantSlug: String,
             @Path("plant_key") plantKey: String,
             @Body body: ConfirmRequest,
         ): Response<JsonElement>
