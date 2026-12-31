@@ -57,7 +57,11 @@ sealed interface InboxOutcome {
     data object Unauthorized : InboxOutcome
 
     /** No usable answer this time; a later attempt may get one. */
-    data class Unavailable(val reason: String) : InboxOutcome
+    data class Unavailable(
+        val reason: String,
+        /** Nothing answered at all, as opposed to an instance that answered with an error. */
+        val isUnreachable: Boolean = false,
+    ) : InboxOutcome
 }
 
 /**

@@ -14,9 +14,11 @@ import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
+import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -60,7 +62,7 @@ class NetworkInboxClient @Inject constructor(
         }
         // An entry written between two pages moves the rest down by one and repeats the last.
         InboxOutcome.Loaded(entries.distinctBy { it.key })
-    }.getOrElse { InboxOutcome.Unavailable(it::class.simpleName.orEmpty()) }
+    }.getOrElse { InboxOutcome.Unavailable(it::class.simpleName.orEmpty(), isUnreachable = it is IOException) }
 
     override suspend fun loadQuietHours(): QuietHours? = runCatchingCancellable {
         val (retrofit, tenant) = target() ?: return null
@@ -72,12 +74,12 @@ class NetworkInboxClient @Inject constructor(
         answer { tenant -> create(RawInboxApi::class.java).act(tenant, entryKey, ACTION_CONFIRM, taskKey) }
 
     override suspend fun snoozeCare(plantKey: String, kind: String, days: Int): ActionOutcome =
-        answer { create(RawInboxApi::class.java).snooze(plantKey, SnoozeRequest(kind, days)) }
+        answer { tenant -> create(RawInboxApi::class.java).snooze(tenant, plantKey, SnoozeRequest(kind, days)) }
 
     private suspend fun answer(
         call: suspend Retrofit.(tenant: String) -> Response<JsonElement>,
     ): ActionOutcome = runCatchingCancellable {
-        val (retrofit, tenant) = target() ?: return ActionOutcome.Failed(NOT_CONNECTED)
+        val (retrofit, tenant) = target(resendsAfterLoss = false) ?: return ActionOutcome.Failed(NOT_CONNECTED)
         val response = retrofit.call(tenant)
         when {
             response.isSuccessful -> {
@@ -91,10 +93,10 @@ class NetworkInboxClient @Inject constructor(
         }
     }.getOrElse { ActionOutcome.Failed(it::class.simpleName.orEmpty()) }
 
-    private suspend fun target(): Pair<Retrofit, String>? {
+    private suspend fun target(resendsAfterLoss: Boolean = true): Pair<Retrofit, String>? {
         val connection = connections.connection.first() ?: return null
         val credential = credentials.load()
-        return apis.create(connection.baseUrl) { credential } to connection.tenantSlug
+        return apis.create(connection.baseUrl, resendsAfterLoss) { credential } to connection.tenantSlug
     }
 
     private interface RawInboxApi {
@@ -117,8 +119,10 @@ class NetworkInboxClient @Inject constructor(
             @Query("task_key") taskKey: String?,
         ): Response<JsonElement>
 
+        /** No tenant in the path: without the header the instance looks in the user's personal one. */
         @POST("api/v1/care-reminders/plants/{plant_key}/snooze")
         suspend fun snooze(
+            @Header("X-Active-Tenant") tenantSlug: String,
             @Path("plant_key") plantKey: String,
             @Body body: SnoozeRequest,
         ): Response<JsonElement>
@@ -174,14 +178,20 @@ private fun JsonElement.asInboxEntry(): InboxEntry? {
 
 private const val ENTITY_PLANT = "plant_instance"
 
+/** Read the way the instance reads them: it checks neither the times nor the zone it stores. */
 private fun JsonObject.asQuietHours(): QuietHours? = runCatching {
     QuietHours(
         enabled = text("enabled")?.toBooleanStrictOrNull() ?: true,
-        start = LocalTime.parse(text("start")),
-        end = LocalTime.parse(text("end")),
-        zone = ZoneId.of(text("timezone")),
+        start = requireNotNull(text("start")).asTime(),
+        end = requireNotNull(text("end")).asTime(),
+        zone = runCatching { ZoneId.of(text("timezone")) }.getOrDefault(INSTANCE_ZONE),
     )
 }.getOrNull()
+
+/** `7:00` as well as `07:00`. */
+private fun String.asTime(): LocalTime = split(":").let { LocalTime.of(it[0].toInt(), it[1].toInt()) }
+
+private val INSTANCE_ZONE: ZoneId = ZoneId.of("Europe/Berlin")
 
 /** The text of a field, or `null` where it is missing, null or blank. */
 private fun JsonObject.text(name: String): String? =

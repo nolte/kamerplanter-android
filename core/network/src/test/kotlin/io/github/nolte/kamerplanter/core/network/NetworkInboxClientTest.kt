@@ -194,15 +194,17 @@ class NetworkInboxClientTest {
     }
 
     @Test
-    fun `a refused credential is told apart from an unreachable instance`() = runTest {
+    fun `a refusal, an error and an unreachable instance are told apart`() = runTest {
         answer("{}", status = 401)
         answer("{}", status = 403)
-        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
+        answer("{}", status = 502)
         val client = client()
 
         assertEquals(InboxOutcome.Unauthorized, client.loadInbox())
         assertEquals(InboxOutcome.Unauthorized, client.loadInbox())
-        assertTrue(client.loadInbox() is InboxOutcome.Unavailable)
+        assertFalse((client.loadInbox() as InboxOutcome.Unavailable).isUnreachable)
+        server.shutdown()
+        assertTrue((client.loadInbox() as InboxOutcome.Unavailable).isUnreachable)
     }
 
     @Test
@@ -217,6 +219,17 @@ class NetworkInboxClientTest {
             client().loadQuietHours(),
         )
         assertEquals("/api/v1/t/demo/notifications/preferences", server.takeRequest().path)
+    }
+
+    /** The instance stores what it is given and reads it leniently, so "off" must not be lost here. */
+    @Test
+    fun `reads quiet hours as leniently as the instance does`() = runTest {
+        answer("""{"quiet_hours":{"enabled":false,"start":"22:00","end":"7:00","timezone":"Nowhere"}}""")
+
+        assertEquals(
+            QuietHours(false, LocalTime.of(22, 0), LocalTime.of(7, 0), ZoneId.of("Europe/Berlin")),
+            client().loadQuietHours(),
+        )
     }
 
     @Test
@@ -248,6 +261,7 @@ class NetworkInboxClientTest {
 
         val request = server.takeRequest()
         assertEquals("/api/v1/care-reminders/plants/p1/snooze", request.path)
+        assertEquals("demo", request.getHeader("X-Active-Tenant"))
         assertEquals("""{"reminder_type":"watering","snooze_days":1}""", request.body.readUtf8())
     }
 
@@ -263,6 +277,19 @@ class NetworkInboxClientTest {
         assertEquals(ActionOutcome.NotPermitted, client.confirmCare("n1", null))
         assertTrue(client.confirmCare("n1", null) is ActionOutcome.Failed)
         assertEquals(3, server.requestCount)
+    }
+
+    /** On a connection already in use, OkHttp would by itself send the request a second time. */
+    @Test
+    fun `an answer lost on the way back is not sent again`() = runTest {
+        page()
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        answer("{}")
+        val client = client()
+        client.loadInbox()
+
+        assertTrue(client.confirmCare("n1", "t1") is ActionOutcome.Failed)
+        assertEquals(2, server.requestCount)
     }
 
     @Test
