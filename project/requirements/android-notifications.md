@@ -262,8 +262,9 @@ obvious implementation is taken.
   raised because Home Assistant cannot be reached.
 - **Read is not done (R16, R28).** Reading an entry sets only `read_at`. `acted_at` is set by
   acting on it, dismissing it included, and by completing or skipping the task or removing
-  its date; a reopened task keeps the stamp. Up to `v0.6.1`, neither the due day nor a moved date
-  makes a read task entry unread again. A check that asks for unread entries only would miss an open task the
+  its date. Up to `v0.6.1`, a reopened task keeps the stamp, and neither the due day nor a moved
+  date makes a read task entry unread again; on `develop`, a reopened task's entry is unread
+  again once it is due. A check that asks for unread entries only would miss an open task the
   user has already read about.
 - **`v0.6.1` announces care too early (R28).** By its source, confirming a watering outside
   the inbox or through the morning entry makes the plant's entry unread at once for the next,
@@ -288,16 +289,19 @@ obvious implementation is taken.
   reused entry can also sit far behind the first page.
 - **One care, two entries (R13, R16).** The morning run writes an entry of its own beside the
   plant's entry. Confirming through the plant's entry, or outside the inbox, leaves the
-  morning entry unread; confirming through the morning entry closes both. An app that reads
-  only unread entries would therefore show finished care again.
-- **Snoozing leaves the inbox alone (R22).** The snooze route records the snooze but changes
-  neither the entry nor the task, so the entry stays unread, and overdue watering keeps
-  rising in level regardless. The app has to hold the occasion back itself. Backend feature
-  F-37 is planned to move both along with the snooze; older instances keep today's behaviour.
+  morning entry unread. Confirming through the morning entry closes both on `develop`; on
+  `v0.6.1` it leaves the plant's entry unread for the next due date. An app that reads only
+  unread entries would therefore show finished care again.
+- **Up to `v0.6.1`, snoozing leaves the inbox alone (R22).** The snooze route records the
+  snooze but changes neither the entry nor the task, so the entry stays unread, and overdue
+  watering keeps rising in level regardless. There the app has to hold the occasion back
+  itself. Since `d79293b20` (nolte/kamerplanter#3481, in no release yet) the task and the
+  plant's entry move to the new date and the overdue entries are closed.
 - **A way to settle the last two.** The care dashboard the "Today" tab already reads takes
   snoozes into account. Checking care entries against it before showing them is a candidate.
   A snoozed reminder stays listed there as upcoming, so its urgency counts, not its
-  presence; and where rain has deferred a watering, that date overrides the snooze.
+  presence. Where rain has deferred a watering, that date overrides the snooze up to
+  `v0.6.1`; on `develop` the snooze replaces it.
 - **Quiet hours do not hold back the inbox (R17).** They only stop the instance's own
   delivery channels. An entry written at night is in the inbox at once.
 - **Care comes about once a day.** The morning run is at 06:05 UTC, or by 06:25 UTC when weather
@@ -325,7 +329,8 @@ obvious implementation is taken.
 - **A missing local network permission looks like an unreachable instance.** Without the
   permission the connection did not fail at once but only after 7 to 8 seconds, mostly as a
   timeout, while the internet stayed reachable. Under R25 the app would stay silent for good.
-  It has to check the permission itself before each check; R35 says what it then shows.
+  It has to look at the permission when a check does not reach the instance; R35 says what it
+  then shows.
 - **The vendored schema is behind the backend.** `act` takes a `task_key` there that makes
   "Done" safe to repeat; the vendored schema lacks it, as it lacks `acted_action_id`. The
   app declares the inbox routes by hand, as it does for care, and sends `task_key` regardless:

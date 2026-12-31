@@ -20,8 +20,9 @@ come from [`requirements/android-notifications.md`](requirements/android-notific
 - **Dismissal:** auto-cancel on tap. A swiped notification does not return for its occasion.
 - **Degradation:** with the permission withheld or notifications blocked, the settings say so
   beside the switch (R32). A single blocked channel is the user's choice and is not reported.
-- **Permissions:** `POST_NOTIFICATIONS`, asked for when the switch is turned on; for an instance
-  at a private address also `ACCESS_LOCAL_NETWORK`, which the app already requests.
+- **Permissions:** `POST_NOTIFICATIONS`, asked for when the switch is turned on. Also
+  `ACCESS_LOCAL_NETWORK`, which the app already requests; its absence is reported when a check
+  does not reach the instance (R35).
 
 ## Care is due
 
@@ -36,7 +37,7 @@ come from [`requirements/android-notifications.md`](requirements/android-notific
 - **Update key:** `care:<plant>:<kind>`
 - **Stale when:** answered, confirmed or read elsewhere, or disconnected
 - **In-app path:** "Today" tab and the plant's page
-- **Test hook:** F-16 acceptance-1, F-19 acceptance-1 to -3, F-18 acceptance-3
+- **Test hook:** F-16 acceptance-1, F-17 acceptance-4, F-19 acceptance-1 to -3, F-18 acceptance-3
 
 ## Watering is overdue and rose a level
 
@@ -113,6 +114,21 @@ come from [`requirements/android-notifications.md`](requirements/android-notific
 - **In-app path:** none beyond the message view (R20); see Deviations
 - **Test hook:** F-16 acceptance-2
 
+## An answer from a notification failed
+
+- **Origination:** the user's own action
+- **Time sensitivity:** soon
+- **Actionability:** decision: answer again
+- **Consequence of missing it:** mild: the care stays open and the user believes it is done
+- **Channel:** `care` / "Care" / `IMPORTANCE_DEFAULT`; the answered notification returns with a note
+- **Category:** `CATEGORY_REMINDER`
+- **Public version:** "Care due"
+- **Presence behaviour:** notification in all three cases
+- **Update key:** the tag of the notification that was answered
+- **Stale when:** as for due care
+- **In-app path:** "Today" tab and the plant's page
+- **Test hook:** F-17 acceptance-5
+
 ## Events without a channel
 
 - **The instance's daily summary** (`system.daily_summary`): gate 1 (silence). It repeats care
@@ -121,6 +137,8 @@ come from [`requirements/android-notifications.md`](requirements/android-notific
   time of the last successful check in the settings. Test hook: F-15 acceptance-3.
 - **The instance refuses the credential:** gate 1 (silence) by decision (R26). In-app path: the
   reason beside the switch. Test hook: F-15 acceptance-4.
+- **Android withholds the local network:** gate 1 (silence) as a notification. In-app path: the
+  missing permission beside the switch (R35). Test hook: F-15 acceptance-6.
 
 ## Deviations
 

@@ -59,7 +59,7 @@ does the handling: F-14 holds an answer for an undo, this one sends at once (R21
 the snooze call in `core/network/`, which this feature adds and F-14 will use.
 
 **Two ways to confirm — `proceed`.** The plant page confirms on the care route. "Done" goes
-through the inbox entry instead, because only that route recognises a repetition by its task.
+through the inbox entry instead, because only that route recognises a repetition by the task the notification names.
 It announces the change to the rest of the app the same way.
 
 ## Risks
