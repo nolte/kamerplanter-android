@@ -232,4 +232,8 @@
     <string name="today_nothing_due_body">None of your plants has an open care reminder. Pull down to check again.</string>
     <string name="today_not_connected_body">Connect the app to your kamerplanter instance to see what your plants need here.</string>
     <string name="today_failed_title">Could not load what is due</string>
+
+    <!-- A single message, opened from its notification. -->
+    <string name="message_back">Back</string>
+    <string name="message_open_plant">Open plant</string>
 </resources>

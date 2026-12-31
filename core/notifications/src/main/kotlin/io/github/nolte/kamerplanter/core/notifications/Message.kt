@@ -40,6 +40,8 @@ data class Message(
     val canAnswer: Boolean = false,
 ) {
     val isCare: Boolean get() = kind == MessageKind.CARE || kind == MessageKind.OVERDUE_WATERING
+
+    companion object
 }
 
 internal object LocalDateSerializer : KSerializer<LocalDate> {

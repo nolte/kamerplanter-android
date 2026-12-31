@@ -4,4 +4,11 @@
     <!-- Asked for when the user switches notifications on, and at no other moment. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <application>
+        <!-- Reached only through the notification's own buttons. -->
+        <receiver
+            android:name=".AnswerReceiver"
+            android:exported="false" />
+    </application>
+
 </manifest>

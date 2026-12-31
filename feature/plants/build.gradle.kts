@@ -68,7 +68,8 @@ dependencies {
     // surface and have to travel with the dependency.
     api(project(":core:network"))
 
-    // The words for a kind of care, the same here as in a notification.
+    // The words for a kind of care, the same here as in a notification, and the message a
+    // notification opens.
     implementation(project(":core:notifications"))
 
     implementation(platform(libs.compose.bom))

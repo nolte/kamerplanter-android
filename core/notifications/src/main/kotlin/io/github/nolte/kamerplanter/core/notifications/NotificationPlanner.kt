@@ -104,7 +104,8 @@ private fun List<Occasion>.fitting(onScreen: Set<String>): List<Occasion> {
     val (replacing, additional) = partition { it.message.tag in onScreen }
     val (frost, others) = additional.partition { it.message.kind == MessageKind.FROST }
     val shownFrost = frost.take((MAX_ON_SCREEN - onScreen.size).coerceAtLeast(0))
-    val shownOthers = others.take((MAX_ON_SCREEN - KEPT_FOR_FROST - onScreen.size).coerceAtLeast(0))
+    val keptForFrost = maxOf(KEPT_FOR_FROST, shownFrost.size)
+    val shownOthers = others.take((MAX_ON_SCREEN - keptForFrost - onScreen.size).coerceAtLeast(0))
     return filter { it in replacing || it in shownFrost || it in shownOthers }
 }
 

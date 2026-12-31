@@ -223,4 +223,7 @@
     <string name="today_nothing_due_body">Für keine deiner Pflanzen ist eine Pflegeerinnerung offen. Zum erneuten Prüfen nach unten ziehen.</string>
     <string name="today_not_connected_body">Verbinde die App mit deiner Kamerplanter-Instanz, um hier zu sehen, was deine Pflanzen brauchen.</string>
     <string name="today_failed_title">Fällige Pflege konnte nicht geladen werden</string>
+
+    <string name="message_back">Zurück</string>
+    <string name="message_open_plant">Pflanze öffnen</string>
 </resources>

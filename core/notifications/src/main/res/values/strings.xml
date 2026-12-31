@@ -39,4 +39,10 @@
     <string name="message_public_task">Task</string>
     <string name="message_public_frost">Frost warning</string>
     <string name="message_public_general">Message</string>
+
+    <!-- The two answers a care notification offers. -->
+    <string name="message_action_done">Done</string>
+    <string name="message_action_tomorrow">Remind me tomorrow</string>
+    <!-- Stands on a notification that came back after one of them. -->
+    <string name="message_answer_failed">That did not work: your instance did not respond or did not accept it.</string>
 </resources>

@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -35,6 +36,10 @@ import androidx.navigation.navArgument
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.nolte.kamerplanter.core.connection.DiscoveryLinkParser
 import io.github.nolte.kamerplanter.core.connection.PendingDiscovery
+import io.github.nolte.kamerplanter.core.notifications.ACTION_OPEN_MESSAGE
+import io.github.nolte.kamerplanter.core.notifications.Message
+import io.github.nolte.kamerplanter.core.notifications.fromJson
+import io.github.nolte.kamerplanter.core.notifications.message
 import io.github.nolte.kamerplanter.feature.microscope.MicroscopeScreen
 import io.github.nolte.kamerplanter.feature.pestdetection.PLANT_KEY_ARG
 import io.github.nolte.kamerplanter.feature.pestdetection.PestDetectionScreen
@@ -42,11 +47,14 @@ import io.github.nolte.kamerplanter.feature.plants.PlantDetailScreen
 import io.github.nolte.kamerplanter.feature.plants.PlantDetailViewModel
 import io.github.nolte.kamerplanter.feature.plants.PlantsScreen
 import io.github.nolte.kamerplanter.feature.plants.capture.PlantCaptureScreen
+import io.github.nolte.kamerplanter.feature.plants.message.MessageScreen
 import io.github.nolte.kamerplanter.feature.plants.today.TodayScreen
 import io.github.nolte.kamerplanter.feature.settings.SettingsScreen
 import io.github.nolte.kamerplanter.ui.theme.KamerplanterTheme
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNotNull
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -62,6 +70,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var pendingDiscovery: PendingDiscovery
 
+    /** The message of a tapped notification, until the navigation below has gone there. */
+    private val tappedMessage = MutableStateFlow<Message?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -69,10 +80,11 @@ class MainActivity : ComponentActivity() {
         // delivered again, and re-offering it would restart a flow the user may have left.
         if (savedInstanceState == null) {
             offerDiscoveryLink(intent)
+            offerMessage(intent)
         }
         setContent {
             KamerplanterTheme {
-                KamerplanterApp(discoveries = pendingDiscovery.arrivals)
+                KamerplanterApp(discoveries = pendingDiscovery.arrivals, tappedMessage = tappedMessage)
             }
         }
     }
@@ -82,6 +94,14 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         offerDiscoveryLink(intent)
+        offerMessage(intent)
+    }
+
+    private fun offerMessage(intent: Intent?) {
+        if (intent?.action != ACTION_OPEN_MESSAGE) return
+        // Opened again from the list of recent apps, which repeats the tap of back then.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        intent.message()?.let { tappedMessage.value = it }
     }
 
     /**
@@ -138,9 +158,28 @@ enum class TopLevelDestination(
     SETTINGS("settings", R.string.tab_settings, Icons.Filled.Settings),
 }
 
+/**
+ * Leads a tap on a notification to its message, on top of "Today", so that Back leads there and
+ * not out of the app. The graph is set by then: `NavHost` does that before an effect runs.
+ */
 @Composable
-fun KamerplanterApp(discoveries: Flow<Unit> = emptyFlow()) {
+private fun OpenTappedMessages(tappedMessage: MutableStateFlow<Message?>, navController: NavHostController) {
+    LaunchedEffect(tappedMessage) {
+        tappedMessage.filterNotNull().collect { message ->
+            tappedMessage.value = null
+            navController.navigateToTab(TopLevelDestination.TODAY)
+            navController.navigate(message.route()) { launchSingleTop = true }
+        }
+    }
+}
+
+@Composable
+fun KamerplanterApp(
+    discoveries: Flow<Unit> = emptyFlow(),
+    tappedMessage: MutableStateFlow<Message?> = remember { MutableStateFlow(null) },
+) {
     val navController = rememberNavController()
+    OpenTappedMessages(tappedMessage, navController)
     // A scanned `/connect` link has to land where it can be acted on, and Settings owns the
     // connection flow. This listens to *arrivals* rather than to the link itself: the link is
     // consumed by the screen that shows the offer, and its collector outlives this one — it
@@ -185,6 +224,18 @@ fun KamerplanterApp(discoveries: Flow<Unit> = emptyFlow()) {
                     // Pushed onto this tab, so Back from the plant returns to what is due.
                     onOpenPlant = { navController.navigate("plants/$it") },
                 )
+            }
+            composable(
+                route = MESSAGE_ROUTE,
+                arguments = listOf(navArgument(MESSAGE_ARG) { type = NavType.StringType }),
+            ) { entry ->
+                entry.arguments?.getString(MESSAGE_ARG)?.let(Message::fromJson)?.let { message ->
+                    MessageScreen(
+                        message = message,
+                        onBack = { navController.popBackStack() },
+                        onOpenPlant = { navController.navigate("plants/$it") },
+                    )
+                }
             }
             plantDestinations(navController)
             composable(TopLevelDestination.SETTINGS.route) { SettingsScreen() }

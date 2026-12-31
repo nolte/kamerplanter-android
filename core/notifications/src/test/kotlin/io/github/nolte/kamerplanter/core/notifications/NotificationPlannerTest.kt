@@ -411,6 +411,16 @@ class NotificationPlannerTest {
         assertEquals("the place of what is done is free at once", 1, freed.show.size)
     }
 
+    @Test
+    fun `many frost warnings leave less room for the rest`() {
+        val tasks = (1..30).map { task().copy(key = "k$it", taskKey = "k$it") }
+        val frosts = (1..6).map { frost(tomorrow).copy(key = "f$it", siteKey = "s$it") }
+        val plan = plan(tasks + frosts, emptyList(), nothingKnown, at())
+
+        assertEquals(MAX_ON_SCREEN, plan.show.size)
+        assertEquals(6, plan.show.count { it.kind == MessageKind.FROST })
+    }
+
     // --- Quiet hours (R17, R18) ---
 
     @Test
