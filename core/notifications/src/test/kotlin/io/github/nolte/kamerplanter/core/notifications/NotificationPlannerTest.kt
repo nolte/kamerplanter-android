@@ -53,7 +53,7 @@ class NotificationPlannerTest {
     )
 
     /** What the morning run writes: never closed, however the care ends. */
-    private fun morning(due: LocalDate = today) = watering("n7", due).copy(followsCare = false)
+    private fun morning(due: LocalDate = today) = watering("n7", due).copy(followsCare = false, taskKey = null)
 
     private fun raised(level: Int, due: LocalDate = today) = watering("up$level", due, level)
         .copy(type = "care.watering.escalation", isEscalation = true, followsCare = false)
@@ -74,7 +74,7 @@ class NotificationPlannerTest {
     private fun onDashboard(due: LocalDate = today, urgency: String = "due_today") =
         listOf(DueCare("p1", "Monstera", null, CareAction("watering", urgency, due.toString())))
 
-    private fun openTask(due: LocalDate = today) = listOf(OpenCare("p1", "watering", due))
+    private fun openTask(due: LocalDate = today, key: String = "t1") = listOf(OpenCare(key, "p1", "watering", due))
 
     private fun plan(
         inbox: List<InboxEntry>,
@@ -220,11 +220,36 @@ class NotificationPlannerTest {
     fun `the morning's entry is not taken for the next occurrence`() {
         val shown = plan(listOf(morning()), onDashboard(), nothingKnown, at(), openTask())
         val postponed = shown.memory.postponed(shown.show.single(), tomorrow)
-        val done = plan(listOf(morning()), onDashboard(tomorrow, "upcoming"), postponed, at(), openTask(tomorrow))
-        val next = plan(listOf(morning()), onDashboard(tomorrow), done.memory, at(tomorrow), openTask(tomorrow))
+        val done = plan(listOf(morning()), onDashboard(tomorrow, "upcoming"), postponed, at(), openTask(tomorrow, "t9"))
+        val next = plan(listOf(morning()), onDashboard(tomorrow), done.memory, at(tomorrow), openTask(tomorrow, "t9"))
 
         assertEquals(setOf("care:p1:watering"), done.remove)
         assertTrue(next.show.isEmpty())
+    }
+
+    /** `v0.6.1` leaves the plant's entry, or the one raised from it, on the day the task was moved from. */
+    @Test
+    fun `a task moved in the task editor counts on its new day`() {
+        val confirmedEarlier = watering(due = yesterday).copy(readOn = yesterday, isActedOn = true)
+        val readToday = listOf(watering(due = yesterday, level = 1).copy(readOn = today), raised(1, yesterday))
+
+        assertTrue(plan(listOf(confirmedEarlier), emptyList(), nothingKnown, at(), openTask(tomorrow)).show.isEmpty())
+        assertEquals(
+            listOf(MessageKind.CARE),
+            plan(listOf(confirmedEarlier), emptyList(), nothingKnown, at(), openTask()).kinds(),
+        )
+        assertEquals(1, plan(readToday, emptyList(), nothingKnown, at(), openTask()).show.size)
+    }
+
+    @Test
+    fun `a care task of no known kind is announced as a task only`() {
+        val care = InboxEntry(key = "n8", type = "care.reminder", title = "Repot", body = "b", taskKey = "t2")
+
+        assertEquals(
+            listOf(MessageKind.TASK_DUE),
+            plan(listOf(care, task()), emptyList(), nothingKnown, at()).kinds(),
+        )
+        assertEquals(listOf(MessageKind.GENERAL), plan(listOf(care), emptyList(), nothingKnown, at()).kinds())
     }
 
     /** `v0.6.1` leaves the entry as it was; only the dashboard moves, where there is no task. */

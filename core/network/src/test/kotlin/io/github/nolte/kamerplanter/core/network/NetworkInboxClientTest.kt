@@ -230,8 +230,8 @@ class NetworkInboxClientTest {
 
         assertEquals(
             listOf(
-                OpenCare("p1", "watering", LocalDate.of(2026, 12, 31)),
-                OpenCare("p2", "pest_check", LocalDate.of(2027, 1, 2)),
+                OpenCare("t1", "p1", "watering", LocalDate.of(2026, 12, 31)),
+                OpenCare("t2", "p2", "pest_check", LocalDate.of(2027, 1, 2)),
             ),
             client().loadOpenCare(),
         )

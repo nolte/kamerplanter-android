@@ -206,12 +206,14 @@ private fun JsonElement.asInboxEntry(): InboxEntry? {
 /** An open care task, or `null` where it does not say which care it is or when. */
 private fun JsonElement.asOpenCare(): OpenCare? {
     val fields = this as? JsonObject
+    val key = fields?.text("key")
     val plantKey = fields?.text("entity_key")
     // Up to v0.6.1 the end of the name is the only place that says it: "Monstera — watering".
     val careKind = fields?.text("reminder_type")
         ?: fields?.text("name")?.substringAfterLast(" — ", missingDelimiterValue = "")?.ifBlank { null }
     val dueDate = fields?.text("due_date")?.asUtcDay()
-    return if (plantKey == null || careKind == null || dueDate == null) null else OpenCare(plantKey, careKind, dueDate)
+    val isComplete = key != null && plantKey != null && careKind != null && dueDate != null
+    return if (isComplete) OpenCare(key, plantKey, careKind, dueDate) else null
 }
 
 private const val ENTITY_PLANT = "plant_instance"

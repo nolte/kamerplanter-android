@@ -48,6 +48,7 @@ data class InboxEntry(
 
 /** A care task the instance holds open; at most one for a plant and a kind of care. */
 data class OpenCare(
+    val taskKey: String,
     val plantKey: String,
     /** The kind of care, in the dashboard's vocabulary. */
     val careKind: String,

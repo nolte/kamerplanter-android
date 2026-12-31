@@ -30,11 +30,13 @@ internal data class Today(val utc: LocalDate, val local: LocalDate)
  */
 internal class CareDays(openCare: List<OpenCare>, dueCare: List<DueCare>) {
 
-    private val tasks = openCare.associate { (it.plantKey to it.careKind) to it.dueDate }
+    private val tasks = openCare.associateBy { it.plantKey to it.careKind }
     private val dashboard = dueCare.associateBy { it.plantKey to it.action.kind }
 
     fun dueDay(plantKey: String?, careKind: String?): LocalDate? =
-        tasks[plantKey to careKind] ?: dashboard[plantKey to careKind]?.action?.dueDate?.asDay()
+        tasks[plantKey to careKind]?.dueDate ?: dashboard[plantKey to careKind]?.action?.dueDate?.asDay()
+
+    fun taskKey(plantKey: String?, careKind: String?): String? = tasks[plantKey to careKind]?.taskKey
 
     fun plantName(plantKey: String?, careKind: String?): String? = dashboard[plantKey to careKind]?.plantName
 
@@ -57,14 +59,19 @@ internal fun List<InboxEntry>.toOccasions(
         .partition { it.type.startsWith(CARE_PREFIX) && it.plantKey != null && it.careKind != null }
     return care.groupBy { it.plantKey to it.careKind }
         .mapNotNull { (_, entries) -> entries.toCareOccasion(careDays, today, canAnswer) } +
-        others.map { it.toOccasion(today) }.distinctBy { it.message.occasion }
+        others.filterNot { it.repeatsOneOf(others) }.map { it.toOccasion(today) }.distinctBy { it.message.occasion }
 }
+
+/** A care task of no known kind has a morning entry beside its task entry, which never closes. */
+private fun InboxEntry.repeatsOneOf(others: List<InboxEntry>): Boolean =
+    type.startsWith(CARE_PREFIX) && taskKey != null && others.any { it.type == TYPE_TASK_DUE && it.taskKey == taskKey }
 
 /** The care these entries are about, or `null` where none of them speaks of the current due day. */
 private fun List<InboxEntry>.toCareOccasion(careDays: CareDays, today: Today, canAnswer: Boolean): Occasion? {
     val about = first()
     val day = careDays.dueDay(about.plantKey, about.careKind)
-    val current = filter { it.isAbout(day) }
+    val openTask = careDays.taskKey(about.plantKey, about.careKind)
+    val current = filter { it.isAbout(day, openTask) }
     if (day == null || current.isEmpty()) return null
     // The plant's own entry first, never an "overdue" one raised from it: it is the one the
     // instance follows, so it is the one an answer belongs to.
@@ -96,10 +103,12 @@ private fun List<InboxEntry>.toCareOccasion(careDays: CareDays, today: Today, ca
 /**
  * Whether an entry speaks of the care due on [day], and not of an earlier one long done.
  *
- * It does where it names the day. The plant's own entry also does as long as nobody has acted
- * on it: up to `v0.6.1` postponing moves the care and leaves the entry behind.
+ * It does where it names the day or the open task. The plant's own entry also does as long as
+ * nobody has acted on it. The day alone is not enough: up to `v0.6.1` an entry stays behind when
+ * the care is postponed or its task is moved.
  */
-private fun InboxEntry.isAbout(day: LocalDate?): Boolean = dueDate == day || (followsCare && !isActedOn)
+private fun InboxEntry.isAbout(day: LocalDate?, openTask: String?): Boolean =
+    dueDate == day || (taskKey != null && taskKey == openTask) || (followsCare && !isActedOn)
 
 private fun InboxEntry.toOccasion(today: Today): Occasion {
     val frostNight = frostDate
