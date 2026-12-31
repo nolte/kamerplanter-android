@@ -15,7 +15,8 @@ proposing stack changes.
 - Multi-module: `app/` (entry point, navigation, Hilt aggregation), `core/network/`
   (kamerplanter API; the OpenAPI-generated client lands here), `core/connection/` (which
   instance to talk to and with which credential — a feature module that needs an instance
-  reads it, only `feature/settings/` establishes one), `feature/microscope/` (UVC capture),
+  reads it, only `feature/settings/` establishes one), `core/notifications/` (what the
+  instance's inbox becomes on the phone), `feature/microscope/` (UVC capture),
   `feature/settings/` (connecting to an instance).
 - **UVC isolation rule (ADR 0001):** the UVC engine (libuvc, catalog key
   `libuvc`) may only be referenced inside `feature/microscope/`, always behind the

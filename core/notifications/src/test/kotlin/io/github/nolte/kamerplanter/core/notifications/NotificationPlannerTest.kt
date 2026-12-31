@@ -1,0 +1,337 @@
+package io.github.nolte.kamerplanter.core.notifications
+
+import io.github.nolte.kamerplanter.core.network.CareAction
+import io.github.nolte.kamerplanter.core.network.DueCare
+import io.github.nolte.kamerplanter.core.network.InboxEntry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** What a check shows, holds back and takes away (F-16, F-18, F-19). */
+class NotificationPlannerTest {
+
+    private val today = LocalDate.of(2026, 12, 31)
+    private val yesterday = today.minusDays(1)
+    private val tomorrow = today.plusDays(1)
+
+    /** Switched on earlier, with nothing in the inbox. */
+    private val nothingKnown = Memory(INSTANCE)
+
+    private fun at(
+        day: LocalDate = today,
+        time: String = "12:00",
+        inView: Boolean = false,
+        canAnswer: Boolean = true,
+    ): Situation {
+        val now = Instant.parse("${day}T$time:00Z")
+        return Situation(
+            instance = INSTANCE,
+            now = now,
+            zone = ZoneId.of("Europe/Berlin"),
+            isQuiet = DEFAULT_QUIET_HOURS.cover(now),
+            isCareInView = inView,
+            canAnswer = canAnswer,
+        )
+    }
+
+    private fun watering(key: String = "n1", due: LocalDate = today, level: Int = 0) = InboxEntry(
+        key = key,
+        type = "care.watering",
+        title = "Monstera",
+        body = "watering due",
+        plantKey = "p1",
+        careKind = "watering",
+        taskKey = "t1",
+        dueDate = due,
+        escalationLevel = level,
+    )
+
+    private fun raised(level: Int, due: LocalDate = today) = watering("up$level", due, level)
+        .copy(type = "care.watering.escalation", isEscalation = true)
+
+    private fun task(due: LocalDate? = today) =
+        InboxEntry(key = "n2", type = "task.due", title = "Repot", body = "b", taskKey = "t2", dueDate = due)
+
+    private fun frost(date: LocalDate) = InboxEntry(
+        key = "n3",
+        type = "frost_forecast_warning",
+        title = "Frost warning",
+        body = "b",
+        siteKey = "s1",
+        frostDate = date,
+        minTemperature = -2.0,
+    )
+
+    private fun onDashboard(due: LocalDate = today, urgency: String = "due_today") =
+        listOf(DueCare("p1", "Monstera", null, CareAction("watering", urgency, due.toString())))
+
+    private fun Plan.kinds() = show.map { it.kind }
+
+    // --- What is shown (F-16) ---
+
+    @Test
+    fun `every kind the inbox holds is shown, in the app's terms`() {
+        val plan = planNotifications(
+            listOf(
+                watering(),
+                task(),
+                InboxEntry(key = "n4", type = "task.assigned", title = "Prune", body = "b", taskKey = "t4"),
+                frost(tomorrow),
+                InboxEntry(key = "n5", type = "sensor.alert", title = "Too dry", body = "Soil at 5 %"),
+            ),
+            onDashboard(),
+            nothingKnown,
+            at(),
+        )
+
+        assertEquals(
+            listOf(
+                MessageKind.CARE,
+                MessageKind.TASK_DUE,
+                MessageKind.TASK_ASSIGNED,
+                MessageKind.FROST,
+                MessageKind.GENERAL,
+            ),
+            plan.kinds(),
+        )
+        assertEquals("Too dry" to "Soil at 5 %", plan.show.last().let { it.title to it.body })
+    }
+
+    @Test
+    fun `the daily summary is not shown`() {
+        val summary = InboxEntry(key = "n9", type = "system.daily_summary", title = "Today", body = "b")
+
+        assertTrue(planNotifications(listOf(summary), emptyList(), nothingKnown, at()).show.isEmpty())
+    }
+
+    @Test
+    fun `care is answered at the reminder and only by who may`() {
+        val entries = listOf(raised(1, yesterday), watering("n1", yesterday, level = 1))
+        val dashboard = onDashboard(yesterday, "overdue")
+
+        val message = planNotifications(entries, dashboard, nothingKnown, at()).show.single()
+        val forViewer = planNotifications(entries, dashboard, nothingKnown, at(canAnswer = false)).show.single()
+
+        assertEquals("n1", message.entryKey)
+        assertTrue(message.canAnswer)
+        assertFalse(forViewer.canAnswer)
+    }
+
+    // --- On the right day (R28, R30) ---
+
+    @Test
+    fun `care and tasks wait for their day, then appear although they were read early`() {
+        val entries = listOf(
+            watering(due = tomorrow).copy(readOn = today, isActedOn = true),
+            task(due = tomorrow).copy(readOn = today),
+        )
+
+        val before = planNotifications(entries, onDashboard(tomorrow, "upcoming"), nothingKnown, at())
+        val onTheDay = planNotifications(entries, onDashboard(tomorrow), before.memory, at(tomorrow))
+
+        assertTrue(before.show.isEmpty())
+        assertEquals(listOf(MessageKind.CARE, MessageKind.TASK_DUE), onTheDay.kinds())
+    }
+
+    @Test
+    fun `care that is no longer open on its day is not announced`() {
+        assertTrue(planNotifications(listOf(watering()), emptyList(), nothingKnown, at()).show.isEmpty())
+        assertTrue(
+            planNotifications(listOf(task().copy(isActedOn = true)), emptyList(), nothingKnown, at()).show.isEmpty(),
+        )
+    }
+
+    @Test
+    fun `a moved date counts, and takes the notification back`() {
+        val shown = planNotifications(listOf(task()), emptyList(), nothingKnown, at())
+        val moved = planNotifications(listOf(task(tomorrow)), emptyList(), shown.memory, at())
+        val onTheDay = planNotifications(listOf(task(tomorrow)), emptyList(), moved.memory, at(tomorrow))
+
+        assertEquals(setOf("task.due:t2"), moved.remove)
+        assertEquals(listOf(MessageKind.TASK_DUE), onTheDay.kinds())
+    }
+
+    @Test
+    fun `an assignment does not wait for the task's day`() {
+        val assigned = InboxEntry(
+            key = "n4",
+            type = "task.assigned",
+            title = "Prune",
+            body = "b",
+            taskKey = "t4",
+            dueDate = tomorrow,
+        )
+
+        assertEquals(
+            listOf(MessageKind.TASK_ASSIGNED),
+            planNotifications(listOf(assigned), emptyList(), nothingKnown, at()).kinds(),
+        )
+    }
+
+    @Test
+    fun `a frost warning ends with its date`() {
+        val shown = planNotifications(listOf(frost(today)), emptyList(), nothingKnown, at())
+        val after = planNotifications(listOf(frost(today)), emptyList(), shown.memory, at(tomorrow))
+
+        assertEquals(listOf(MessageKind.FROST), shown.kinds())
+        assertEquals(setOf("frost:s1:$today"), after.remove)
+        assertTrue(planNotifications(listOf(frost(yesterday)), emptyList(), nothingKnown, at()).show.isEmpty())
+    }
+
+    // --- Once per occasion (R13 to R16) ---
+
+    @Test
+    fun `two entries about one care give one notification`() {
+        val plan = planNotifications(listOf(watering("n1"), watering("n7")), onDashboard(), nothingKnown, at())
+
+        assertEquals(1, plan.show.size)
+    }
+
+    /** Whether the user swiped it is not known here, and does not have to be. */
+    @Test
+    fun `an occasion is announced once, and the next due date anew`() {
+        val first = planNotifications(listOf(watering()), onDashboard(), nothingKnown, at())
+        val again = planNotifications(listOf(watering()), onDashboard(), first.memory, at(time = "13:00"))
+        val next =
+            planNotifications(listOf(watering(due = tomorrow)), onDashboard(tomorrow), again.memory, at(tomorrow))
+
+        assertTrue(again.show.isEmpty())
+        assertTrue(again.remove.isEmpty())
+        assertEquals(tomorrow, next.show.single().day)
+    }
+
+    /** The morning entry stays unread when the care is confirmed through the plant's entry. */
+    @Test
+    fun `an entry left over from finished care says nothing`() {
+        val shown = planNotifications(listOf(watering("n1"), watering("n7")), onDashboard(), nothingKnown, at())
+        val done = planNotifications(
+            listOf(watering("n1", tomorrow).copy(readOn = today, isActedOn = true), watering("n7")),
+            onDashboard(tomorrow, "upcoming"),
+            shown.memory,
+            at(),
+        )
+
+        assertTrue(done.show.isEmpty())
+        assertEquals(setOf("care:p1:watering"), done.remove)
+    }
+
+    @Test
+    fun `a raised watering is announced again in place of the first`() {
+        val first = planNotifications(listOf(watering()), onDashboard(), nothingKnown, at())
+        val entries = listOf(watering(level = 1).copy(readOn = today), raised(1))
+        val later = today.plusDays(2)
+        val second = planNotifications(entries, onDashboard(today, "overdue"), first.memory, at(later))
+        val third = planNotifications(entries, onDashboard(today, "overdue"), second.memory, at(later, "13:00"))
+
+        assertEquals(listOf(MessageKind.OVERDUE_WATERING), second.kinds())
+        assertEquals(first.show.single().tag, second.show.single().tag)
+        assertTrue(third.show.isEmpty())
+    }
+
+    @Test
+    fun `what was read or answered elsewhere disappears`() {
+        val entries = listOf(watering(), task(), InboxEntry(key = "n5", type = "x", title = "a", body = "b"))
+        val shown = planNotifications(entries, onDashboard(), nothingKnown, at())
+        val read = planNotifications(entries.map { it.copy(readOn = today) }, onDashboard(), shown.memory, at())
+        val gone = planNotifications(emptyList(), emptyList(), shown.memory, at())
+
+        val all = setOf("care:p1:watering", "task.due:t2", "message:n5")
+        assertEquals(all, read.remove)
+        assertEquals(all, gone.remove)
+        assertTrue(gone.memory.occasions.isEmpty())
+    }
+
+    // --- Postponed (R14, R22) ---
+
+    @Test
+    fun `postponed care returns on the day, and no raised level before it`() {
+        val shown = planNotifications(listOf(watering()), onDashboard(), nothingKnown, at())
+        val memory = shown.memory.postponed(shown.show.single(), tomorrow)
+        val raised = listOf(watering(level = 1), raised(1))
+
+        val meanwhile = planNotifications(raised, onDashboard(today, "overdue"), memory, at(time = "13:00"))
+        val onTheDay = planNotifications(raised, onDashboard(today, "overdue"), meanwhile.memory, at(tomorrow))
+        val after = planNotifications(raised, onDashboard(today, "overdue"), onTheDay.memory, at(tomorrow, "13:00"))
+
+        assertTrue(meanwhile.show.isEmpty())
+        assertEquals(1, onTheDay.show.size)
+        assertTrue(after.show.isEmpty())
+    }
+
+    @Test
+    fun `postponed care that was done meanwhile does not return`() {
+        val shown = planNotifications(listOf(watering()), onDashboard(), nothingKnown, at())
+        val memory = shown.memory.postponed(shown.show.single(), tomorrow)
+
+        assertTrue(planNotifications(listOf(watering()), emptyList(), memory, at(tomorrow)).show.isEmpty())
+    }
+
+    // --- Switching on (R6) ---
+
+    @Test
+    fun `what is there when switching on is known, what is still to come is not`() {
+        val entries = listOf(watering(), task(tomorrow), InboxEntry(key = "n5", type = "x", title = "a", body = "b"))
+
+        val first = planNotifications(entries, onDashboard(), null, at())
+        val second = planNotifications(entries, onDashboard(), first.memory, at(time = "13:00"))
+        val onTheDay = planNotifications(entries, onDashboard(), second.memory, at(tomorrow))
+
+        assertTrue(first.show.isEmpty())
+        assertTrue(second.show.isEmpty())
+        assertEquals(listOf(MessageKind.TASK_DUE), onTheDay.kinds())
+    }
+
+    @Test
+    fun `another instance starts from nothing and clears the old one's notifications`() {
+        val shown = planNotifications(listOf(task()), emptyList(), nothingKnown, at())
+        val other = planNotifications(listOf(task()), emptyList(), shown.memory, at().copy(instance = "other"))
+
+        assertTrue(other.show.isEmpty())
+        assertEquals(setOf("task.due:t2"), other.remove)
+        assertEquals("other", other.memory.instance)
+    }
+
+    // --- Quiet hours (R17, R18) ---
+
+    @Test
+    fun `quiet hours hold back what is new, not what is over`() {
+        val shown = planNotifications(listOf(task()), emptyList(), nothingKnown, at())
+        val entries = listOf(task().copy(isActedOn = true), frost(tomorrow))
+
+        val night = planNotifications(entries, emptyList(), shown.memory, at(time = "22:00"))
+        val morning = planNotifications(entries, emptyList(), night.memory, at(tomorrow, "06:30"))
+
+        assertTrue(night.show.isEmpty())
+        assertEquals(setOf("task.due:t2"), night.remove)
+        assertEquals(listOf(MessageKind.FROST), morning.kinds())
+    }
+
+    // --- While "Today" is open (R31) ---
+
+    @Test
+    fun `care in view refreshes the list and is not posted later, other kinds are posted`() {
+        val entries = listOf(watering(), task())
+
+        val inView = planNotifications(entries, onDashboard(), nothingKnown, at(inView = true))
+        val later = planNotifications(entries, onDashboard(), inView.memory, at(time = "13:00"))
+        val raised = planNotifications(
+            listOf(watering(level = 1), raised(1)),
+            onDashboard(today, "overdue"),
+            later.memory,
+            at(tomorrow),
+        )
+
+        assertTrue(inView.refreshCareInView)
+        assertEquals(listOf(MessageKind.TASK_DUE), inView.kinds())
+        assertTrue(later.show.isEmpty())
+        assertEquals(listOf(MessageKind.OVERDUE_WATERING), raised.kinds())
+    }
+
+    private companion object {
+        const val INSTANCE = "https://garden.example/demo"
+    }
+}
