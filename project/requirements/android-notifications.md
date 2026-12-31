@@ -297,11 +297,16 @@ obvious implementation is taken.
   watering keeps rising in level regardless. There the app has to hold the occasion back
   itself. Since `d79293b20` (nolte/kamerplanter#3481, in no release yet) the task and the
   plant's entry move to the new date and the overdue entries are closed.
-- **A way to settle the last two.** The care dashboard the "Today" tab already reads takes
-  snoozes into account. Checking care entries against it before showing them is a candidate.
-  A snoozed reminder stays listed there as upcoming, so its urgency counts, not its
-  presence. Where rain has deferred a watering, that date overrides the snooze up to
-  `v0.6.1`; on `develop` the snooze replaces it.
+- **The open care task settles the last two.** Both care entries are written from a task, and
+  the instance keeps at most one open for a plant and a kind of care. The entry whose day is
+  the task's is current; any other is left over. Up to `v0.6.1` the kind of care stands only
+  at the end of the task's name.
+- **The dashboard alone does not settle them.** Up to `v0.6.1` it reckons with the plain
+  watering interval where the task follows the growth phase, and it lists no line for kinds
+  such as the quarterly climate check that can still have a task. It counts only for care
+  without an open task, where it takes snoozes into account.
+- **On `v0.6.1`, a watering snoozed in the web interface keeps its notification (R16).** Its task
+  stays on the old day there, so nothing tells the app reliably that it was postponed.
 - **Quiet hours do not hold back the inbox (R17).** They only stop the instance's own
   delivery channels. An entry written at night is in the inbox at once.
 - **Care comes about once a day.** The morning run is at 06:05 UTC, or by 06:25 UTC when weather

@@ -38,6 +38,20 @@ data class InboxEntry(
     /** The day it was read. Read is not done: an open task stays open after its entry was read. */
     val readOn: LocalDate? = null,
     val isActedOn: Boolean = false,
+    /**
+     * This is the plant's own entry for this care, which the instance keeps up to date and
+     * closes when the care is done. Any other care entry is written once, in the morning, and
+     * stays unread however the care ends.
+     */
+    val followsCare: Boolean = false,
+)
+
+/** A care task the instance holds open; at most one for a plant and a kind of care. */
+data class OpenCare(
+    val plantKey: String,
+    /** The kind of care, in the dashboard's vocabulary. */
+    val careKind: String,
+    val dueDate: LocalDate,
 )
 
 /** The hours in which the user wants nothing new to appear, as stored on the instance. */
@@ -74,6 +88,9 @@ interface InboxClient {
 
     /** Every entry, read ones included: an open task whose entry was read is still open. */
     suspend fun loadInbox(): InboxOutcome
+
+    /** The care tasks that are open, whenever they are due, or `null` when they cannot be read. */
+    suspend fun loadOpenCare(): List<OpenCare>?
 
     /** The user's quiet hours, or `null` when they cannot be read right now. */
     suspend fun loadQuietHours(): QuietHours?

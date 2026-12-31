@@ -2,6 +2,7 @@ package io.github.nolte.kamerplanter.core.notifications
 
 import io.github.nolte.kamerplanter.core.network.DueCare
 import io.github.nolte.kamerplanter.core.network.InboxEntry
+import io.github.nolte.kamerplanter.core.network.OpenCare
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -43,6 +44,7 @@ data class Plan(
  */
 fun planNotifications(
     inbox: List<InboxEntry>,
+    openCare: List<OpenCare>,
     dueCare: List<DueCare>,
     memory: Memory?,
     situation: Situation,
@@ -51,7 +53,7 @@ fun planNotifications(
         utc = situation.now.dayIn(ZoneOffset.UTC),
         local = situation.now.dayIn(situation.zone),
     )
-    val occasions = inbox.toOccasions(dueCare, today, situation.canAnswer)
+    val occasions = inbox.toOccasions(CareDays(openCare, dueCare), today, situation.canAnswer)
     val known = memory?.takeIf { it.instance == situation.instance }
         ?: return Plan(
             show = emptyList(),
@@ -59,7 +61,7 @@ fun planNotifications(
             refreshCareInView = false,
             memory = Memory(
                 instance = situation.instance,
-                occasions = occasions.filter { it.standing != Standing.WAITING }
+                occasions = occasions.filter { it.standing == Standing.OPEN }
                     .associate { it.message.occasion to Announced(it.message.tag, it.level) },
             ),
         )
@@ -68,8 +70,8 @@ fun planNotifications(
     val (inView, elsewhere) = news.partition { situation.isCareInView && it.message.isCare }
     val shown = if (situation.isQuiet) emptyList() else elsewhere
 
-    // Whatever left the inbox is forgotten with it.
-    val stillThere = occasions.mapTo(mutableSetOf()) { it.message.occasion }
+    // Whatever is over is forgotten: should it be opened again, that is news.
+    val stillThere = occasions.filter { it.standing == Standing.OPEN }.mapTo(mutableSetOf()) { it.message.occasion }
     val announced = known.occasions.filterKeys { it in stillThere } +
         (inView + shown).associate { it.message.occasion to Announced(it.message.tag, it.level) }
     val current = occasions

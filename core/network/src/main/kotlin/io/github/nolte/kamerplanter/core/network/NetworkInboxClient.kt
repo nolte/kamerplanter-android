@@ -64,6 +64,21 @@ class NetworkInboxClient @Inject constructor(
         InboxOutcome.Loaded(entries.distinctBy { it.key })
     }.getOrElse { InboxOutcome.Unavailable(it::class.simpleName.orEmpty(), isUnreachable = it is IOException) }
 
+    override suspend fun loadOpenCare(): List<OpenCare>? = runCatchingCancellable {
+        val (retrofit, tenant) = target() ?: return null
+        val api = retrofit.create(RawInboxApi::class.java)
+        OPEN_STATUSES.flatMap { status ->
+            val tasks = mutableListOf<JsonElement>()
+            for (page in 0 until MAX_PAGES) {
+                val response = api.careTasks(tenant, status, offset = page * PAGE_SIZE, limit = PAGE_SIZE)
+                val items = response.body().takeIf { response.isSuccessful } as? JsonArray ?: return null
+                tasks.addAll(items)
+                if (items.size < PAGE_SIZE) break
+            }
+            tasks.mapNotNull { it.asOpenCare() }
+        }
+    }.getOrNull()
+
     override suspend fun loadQuietHours(): QuietHours? = runCatchingCancellable {
         val (retrofit, tenant) = target() ?: return null
         val response = retrofit.create(RawInboxApi::class.java).preferences(tenant)
@@ -108,6 +123,14 @@ class NetworkInboxClient @Inject constructor(
             @Query("limit") limit: Int,
         ): Response<JsonElement>
 
+        @GET("api/v1/t/{tenant_slug}/tasks?category=care_reminder")
+        suspend fun careTasks(
+            @Path("tenant_slug") tenantSlug: String,
+            @Query("status") status: String,
+            @Query("offset") offset: Int,
+            @Query("limit") limit: Int,
+        ): Response<JsonElement>
+
         @GET("api/v1/t/{tenant_slug}/notifications/preferences")
         suspend fun preferences(@Path("tenant_slug") tenantSlug: String): Response<JsonElement>
 
@@ -134,6 +157,9 @@ class NetworkInboxClient @Inject constructor(
 
         /** The one action every care entry accepts. */
         const val ACTION_CONFIRM = "confirm"
+
+        /** The statuses in which the instance still waits for a care task; it filters by one at a time. */
+        val OPEN_STATUSES = listOf("pending", "in_progress")
 
         /** The most the instance hands out at once. */
         const val PAGE_SIZE = 200
@@ -173,7 +199,19 @@ private fun JsonElement.asInboxEntry(): InboxEntry? {
         isEscalation = fields.text("parent_notification_key") != null,
         readOn = fields.text("read_at")?.asUtcDay(),
         isActedOn = fields.text("acted_at") != null,
+        followsCare = fields.text("group_key") == "$type:${data.text("plant_key")}",
     )
+}
+
+/** An open care task, or `null` where it does not say which care it is or when. */
+private fun JsonElement.asOpenCare(): OpenCare? {
+    val fields = this as? JsonObject
+    val plantKey = fields?.text("entity_key")
+    // Up to v0.6.1 the end of the name is the only place that says it: "Monstera — watering".
+    val careKind = fields?.text("reminder_type")
+        ?: fields?.text("name")?.substringAfterLast(" — ", missingDelimiterValue = "")?.ifBlank { null }
+    val dueDate = fields?.text("due_date")?.asUtcDay()
+    return if (plantKey == null || careKind == null || dueDate == null) null else OpenCare(plantKey, careKind, dueDate)
 }
 
 private const val ENTITY_PLANT = "plant_instance"

@@ -7,7 +7,7 @@ import java.time.LocalDate
  * What the app has already told the user, for one instance.
  *
  * The inbox cannot answer that: it does not know what a phone showed, and its entries are
- * reused from one due date to the next. Only occasions still in the inbox are kept, so this
+ * reused from one due date to the next. Only occasions that are still open are kept, so this
  * never outgrows it.
  */
 @Serializable

@@ -60,5 +60,5 @@ ledger already said.
 
 - `v0.6.1` and the newer backend differ in when they write a task entry. The app holds back by
   due date and must not depend on which one it talks to.
-- The care dashboard tells open care from finished care. If that read fails, the check counts
-  as failed rather than guessing.
+- The open care tasks, and the dashboard for care without one, tell open care from finished
+  care. If either read fails, the check counts as failed rather than guessing.
