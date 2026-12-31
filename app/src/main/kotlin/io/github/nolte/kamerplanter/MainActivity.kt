@@ -158,17 +158,13 @@ enum class TopLevelDestination(
     SETTINGS("settings", R.string.tab_settings, Icons.Filled.Settings),
 }
 
-/**
- * Leads a tap on a notification to its message, on top of "Today", so that Back leads there and
- * not out of the app. The graph is set by then: `NavHost` does that before an effect runs.
- */
+/** Follows the taps on notifications. The graph is set by then: `NavHost` does that before an effect runs. */
 @Composable
 private fun OpenTappedMessages(tappedMessage: MutableStateFlow<Message?>, navController: NavHostController) {
     LaunchedEffect(tappedMessage) {
         tappedMessage.filterNotNull().collect { message ->
             tappedMessage.value = null
-            navController.navigateToTab(TopLevelDestination.TODAY)
-            navController.navigate(message.route()) { launchSingleTop = true }
+            navController.openMessage(message)
         }
     }
 }
@@ -289,12 +285,28 @@ private fun NavGraphBuilder.plantDestinations(navController: NavHostController) 
  * Switches tabs the same way the bottom bar does, so a jump from the Plants tab into Settings
  * leaves the back stack in the state a tap on Settings would have.
  */
-private fun NavHostController.navigateToTab(destination: TopLevelDestination) {
+internal fun NavHostController.navigateToTab(destination: TopLevelDestination) {
     navigate(destination.route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
+}
+
+/**
+ * Opens [message] on top of a fresh "Today", so that Back leads there and not out of the app.
+ *
+ * Fresh, and the message always as an entry of its own: brought back, "Today" could have the
+ * plant of an earlier notification on top, and that page would be reused for this one.
+ */
+internal fun NavHostController.openMessage(message: Message) {
+    navigate(TopLevelDestination.TODAY.route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+    }
+    // Or the tab would bring the earlier plant back later on.
+    clearBackStack(TopLevelDestination.TODAY.route)
+    navigate(message.route())
 }
 
 @Composable

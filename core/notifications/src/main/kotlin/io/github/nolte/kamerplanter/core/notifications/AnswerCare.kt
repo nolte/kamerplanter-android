@@ -15,9 +15,11 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import io.github.nolte.kamerplanter.core.connection.ConnectionStore
 import io.github.nolte.kamerplanter.core.network.ActionOutcome
 import io.github.nolte.kamerplanter.core.network.InboxClient
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Clock
@@ -35,33 +37,38 @@ enum class Answer { DONE, TOMORROW }
  */
 class AnswerCare @Inject constructor(
     private val inbox: InboxClient,
+    private val connections: ConnectionStore,
     private val records: NotificationRecords,
     private val publisher: NotificationPublisher,
     private val clock: Clock,
 ) {
 
     suspend operator fun invoke(message: Message, answer: Answer) {
-        // Left behind by an instance the user has since left or switched off.
-        if (!isCurrent(message)) return
-        val outcome = when (answer) {
-            Answer.DONE -> inbox.confirmCare(message.entryKey, message.taskKey)
-            Answer.TOMORROW -> snooze(message)
+        if (!isWanted(message)) return
+        // The instance may have ended the sign-in while its notifications stayed. And a key of
+        // one instance can mean something else on another.
+        val isConnected = connections.connection.first()?.instance == message.instance
+        val outcome = when {
+            !isConnected -> ActionOutcome.Failed("not connected to the message's instance")
+            answer == Answer.DONE -> inbox.confirmCare(message.entryKey, message.taskKey)
+            else -> snooze(message)
         }
         withContext(NonCancellable) {
             when {
                 outcome != ActionOutcome.Done -> onFailed(message)
-                answer == Answer.TOMORROW -> records.update { it.postponed(message) }
+                answer == Answer.TOMORROW -> postpone(message)
             }
         }
     }
 
     /** Brings [message] back with a note. Also for an answer whose fate is unknown. */
     suspend fun onFailed(message: Message) = records.publishing.withLock {
-        if (isCurrent(message)) publisher.showFailed(message)
+        if (isWanted(message)) publisher.showFailed(message)
     }
 
-    private suspend fun isCurrent(message: Message): Boolean =
-        records.current().memory?.occasions.orEmpty().containsKey(message.occasion)
+    /** Not left behind by an instance the user has since left, nor from before switching off. */
+    private suspend fun isWanted(message: Message): Boolean =
+        records.current().let { it.isOn && it.instance == message.instance }
 
     private suspend fun snooze(message: Message): ActionOutcome {
         val plantKey = message.plantKey
@@ -73,11 +80,16 @@ class AnswerCare @Inject constructor(
         }
     }
 
-    /** An older instance leaves the inbox as it was, so the app has to remember it. */
-    private fun NotificationRecord.postponed(message: Message): NotificationRecord {
+    /**
+     * An older instance leaves the inbox as it was, so the app has to remember it. Locked, or a
+     * check that is just finishing would write its own memory over it.
+     */
+    private suspend fun postpone(message: Message) = records.publishing.withLock {
         val tomorrow = clock.instant().atOffset(ZoneOffset.UTC).toLocalDate().plusDays(1)
-        val known = memory?.takeIf { message.occasion in it.occasions } ?: return this
-        return copy(memory = known.postponed(message, tomorrow))
+        records.update { record ->
+            val memory = record.memory?.takeIf { it.instance == message.instance }
+            if (memory == null) record else record.copy(memory = memory.postponed(message, tomorrow))
+        }
     }
 }
 
@@ -90,7 +102,8 @@ class AnswerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val message = intent.message() ?: return
         val answer = Answer.entries.firstOrNull { it.name == intent.action } ?: return
-        context.notificationDependencies().publisher().remove(setOf(message.tag))
+        val publisher = context.notificationDependencies().publisher()
+        publisher.remove(setOf(message.tag))
         val request = OneTimeWorkRequestBuilder<AnswerWorker>()
             .setInputData(workDataOf(KEY_MESSAGE to message.toJson(), KEY_ANSWER to answer.name))
         // Before Android 12 an expedited job is a foreground service with a notification of its
@@ -99,8 +112,18 @@ class AnswerReceiver : BroadcastReceiver() {
             request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
         }
         // One answer per occasion at a time; a second tap while it is on its way is the same one.
-        WorkManager.getInstance(context)
+        val enqueued = WorkManager.getInstance(context)
             .enqueueUniqueWork("answer ${message.occasion}", ExistingWorkPolicy.KEEP, request.build())
+        // Android may end the process as soon as the receiver is done, so it is not done before
+        // the job is stored. Without the job nobody would send the answer.
+        val pending = goAsync()
+        enqueued.result.addListener(
+            {
+                if (runCatching { enqueued.result.get() }.isFailure) publisher.showFailed(message)
+                pending.finish()
+            },
+            Runnable::run,
+        )
     }
 
     internal companion object {

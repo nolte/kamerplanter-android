@@ -85,7 +85,7 @@ fun planNotifications(
         .filter { it.message.occasion in announced }
         .mapTo(mutableSetOf()) { it.message.tag }
     return Plan(
-        show = shown.map { it.message },
+        show = shown.map { it.message.copy(instance = situation.instance) },
         // What is on the phone without being remembered was left by a check that Android ended,
         // or belongs to an instance connected before.
         remove = (memory?.occasions?.values.orEmpty().map { it.tag } + situation.onScreen).toSet() - current,

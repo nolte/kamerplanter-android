@@ -38,6 +38,8 @@ data class Message(
     val minTemperature: Double? = null,
     /** "Done" and "Remind me tomorrow" are offered. */
     val canAnswer: Boolean = false,
+    /** The instance and tenant it came from, the only ones an answer may go to. */
+    val instance: String = "",
 ) {
     val isCare: Boolean get() = kind == MessageKind.CARE || kind == MessageKind.OVERDUE_WATERING
 

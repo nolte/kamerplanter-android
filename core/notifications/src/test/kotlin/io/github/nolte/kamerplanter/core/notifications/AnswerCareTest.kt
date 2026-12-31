@@ -1,8 +1,13 @@
 package io.github.nolte.kamerplanter.core.notifications
 
+import io.github.nolte.kamerplanter.core.connection.Connection
+import io.github.nolte.kamerplanter.core.connection.FakeConnectionStore
 import io.github.nolte.kamerplanter.core.network.ActionOutcome
 import io.github.nolte.kamerplanter.core.network.InboxClient
 import io.github.nolte.kamerplanter.core.network.InboxOutcome
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -14,8 +19,10 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** Answering care from the notification (F-17). */
+@OptIn(ExperimentalCoroutinesApi::class)
 class AnswerCareTest {
 
+    private val home = Connection.LightMode("https://home.example", "demo")
     private val message = Message(
         tag = "care:p1:watering",
         occasion = "care:p1:watering:2026-12-31",
@@ -28,16 +35,24 @@ class AnswerCareTest {
         taskKey = "t1",
         day = LocalDate.of(2026, 12, 31),
         canAnswer = true,
+        instance = home.instance,
     )
+    private val connections = FakeConnectionStore(home)
     private val store = InMemoryRecordStore(
-        NotificationRecord(isOn = true, memory = Memory("home", mapOf(message.occasion to Announced(message.tag)))),
+        NotificationRecord(
+            isOn = true,
+            instance = home.instance,
+            memory = Memory(home.instance, mapOf(message.occasion to Announced(message.tag))),
+        ),
     )
+    private val records = NotificationRecords(store)
     private val publisher = FakePublisher()
     private val instance = FakeInstance()
 
     private val answer = AnswerCare(
         inbox = instance,
-        records = NotificationRecords(store),
+        connections = connections,
+        records = records,
         publisher = publisher,
         // Half past midnight in Berlin is still the day before in UTC, the instance's calendar.
         clock = Clock.fixed(Instant.parse("2026-12-31T23:30:00Z"), ZoneId.of("Europe/Berlin")),
@@ -95,6 +110,51 @@ class AnswerCareTest {
 
         assertTrue(instance.calls.isEmpty())
         assertTrue(publisher.failed.isEmpty())
+    }
+
+    @Test
+    fun `an answer never goes to another instance than the message's`() = runTest {
+        connections.set(Connection.LightMode("https://other.example", "demo"))
+
+        answer(message, Answer.DONE)
+
+        assertTrue(instance.calls.isEmpty())
+        assertEquals("said rather than dropped", listOf(message), publisher.failed)
+    }
+
+    /** Its notifications stay when an instance ends the sign-in. */
+    @Test
+    fun `an answer without a sign-in comes back`() = runTest {
+        connections.clear()
+
+        answer(message, Answer.TOMORROW)
+
+        assertTrue(instance.calls.isEmpty())
+        assertEquals(listOf(message), publisher.failed)
+    }
+
+    /** Android ended the check after it had posted and before it had remembered. */
+    @Test
+    fun `an answer to a message the app does not remember is sent all the same`() = runTest {
+        store.updateData { it.copy(memory = Memory(home.instance)) }
+
+        answer(message, Answer.TOMORROW)
+
+        assertEquals(1, instance.calls.size)
+        assertEquals(LocalDate.of(2027, 1, 1), postponedUntil)
+    }
+
+    @Test
+    fun `a check that is just finishing does not overwrite tomorrow`() = runTest {
+        records.publishing.lock()
+        val memory = store.data.value.memory
+        val answering = launch { answer(message, Answer.TOMORROW) }
+        runCurrent()
+        store.updateData { it.copy(memory = memory) }
+        records.publishing.unlock()
+        answering.join()
+
+        assertEquals(LocalDate.of(2027, 1, 1), postponedUntil)
     }
 
     @Test
