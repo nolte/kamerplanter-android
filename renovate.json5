@@ -167,25 +167,21 @@
       matchUpdateTypes: ['minor', 'patch'],
       addLabels: ['automerge'],
     },
-    {
-      // Every action update — tag bump, digest move, pin — in one reviewed pull request.
-      // Deliberately WITHOUT the automerge label, for two reasons:
-      //
-      //  - A digest bump is not an upstream release: it is whatever SHA the tag points at
-      //    now, and a tag is mutable even from a trusted publisher (CVE-2025-30066). The
-      //    inherited `pinDigests: true` exists so each pin "ages as a reviewable pull
-      //    request instead of silently"; automerging would keep the pin immutable while
-      //    throwing away the review that catches a moved tag. minimumReleaseAge does not
-      //    help — it gates on release age, and a re-pointed tag is no new release at all.
-      //  - "the pull request's own CI run verifies it" holds for ci.yml only. The
-      //    reusable-workflow references in automerge.yaml and the four release workflows
-      //    are executed by no required check, so a renamed input in a future gh-plumbing
-      //    release would merge green and surface at the next release dispatch instead.
-      //
-      // One grouped pull request per cycle is a negligible review burden either way.
-      groupName: 'github actions',
-      matchManagers: ['github-actions'],
-    },
+    // GitHub Actions have no group rule here on purpose: the inherited preset groups them
+    // (digests, non-major, majors of actions/* and docker/*) and keeps nolte/gh-plumbing out
+    // of every group. These rules are evaluated AFTER the preset's, so a rule for the whole
+    // github-actions manager would undo that and split each gh-plumbing release into two pull
+    // requests — workflow pins here, the preset reference at the top of this file there.
+    //
+    // Action updates also never get the automerge label:
+    //
+    //  - A digest bump is not an upstream release: it is whatever SHA the tag points at
+    //    now, and a tag is mutable even from a trusted publisher (CVE-2025-30066).
+    //    Automerging would throw away the review that catches a moved tag.
+    //    minimumReleaseAge does not help — a re-pointed tag is no new release at all.
+    //  - Only ci.yml is verified by the pull request's own run. The reusable-workflow
+    //    references in automerge.yaml and the release workflows are executed by no required
+    //    check, so a renamed input would merge green and surface at the next release.
     {
       // The JDK the CI job runs on stays on its current major until detekt can run on the
       // next one. detekt 1.23.8 fails on JDK 25 twice over: it rejects `--jvm-target 25`,
