@@ -19,6 +19,10 @@ data class Situation(
     val isQuiet: Boolean = false,
     /** The user is looking at the "Today" view, which lists due care itself. */
     val isCareInView: Boolean = false,
+    /** The tags of what is on the phone now. */
+    val onScreen: Set<String> = emptySet(),
+    /** The day of the first check that was tried, for the first one that succeeds. */
+    val firstTry: LocalDate? = null,
     /** The user's role permits confirming and postponing care. */
     val canAnswer: Boolean = true,
 )
@@ -40,7 +44,7 @@ data class Plan(
  * decides what is due (R2); this decides only whether and when to say so.
  *
  * [memory] is `null` when notifications were just switched on. What is already in the inbox
- * then counts as known, except what is still to fall due (R6).
+ * then counts as known, except what falls due after that day (R6).
  */
 fun planNotifications(
     inbox: List<InboxEntry>,
@@ -55,37 +59,59 @@ fun planNotifications(
     )
     val occasions = inbox.toOccasions(CareDays(openCare, dueCare), today, situation.canAnswer)
     val known = memory?.takeIf { it.instance == situation.instance }
-        ?: return Plan(
-            show = emptyList(),
-            remove = memory?.occasions?.values.orEmpty().map { it.tag }.toSet(),
-            refreshCareInView = false,
-            memory = Memory(
-                instance = situation.instance,
-                occasions = occasions.filter { it.standing == Standing.OPEN }
-                    .associate { it.message.occasion to Announced(it.message.tag, it.level) },
-            ),
+        ?: Memory(
+            instance = situation.instance,
+            occasions = occasions.filter { it.standing == Standing.OPEN }
+                .filterNot { (it.message.day ?: LocalDate.MIN) > (situation.firstTry ?: LocalDate.MAX) }
+                .associate { it.message.occasion to Announced(it.message.tag, it.level) },
         )
 
     val news = occasions.filter { it.isNews(known.occasions[it.message.occasion], today.utc) }
     val (inView, elsewhere) = news.partition { situation.isCareInView && it.message.isCare }
-    val shown = if (situation.isQuiet) emptyList() else elsewhere
+    // What is about to be taken away makes room.
+    val staying = situation.onScreen intersect
+        occasions.filter { it.standing == Standing.OPEN }.map { it.message.tag }.toSet()
+    val shown = if (situation.isQuiet) emptyList() else elsewhere.fitting(staying)
 
     // Whatever is over is forgotten: should it be opened again, that is news.
     val stillThere = occasions.filter { it.standing == Standing.OPEN }.mapTo(mutableSetOf()) { it.message.occasion }
     val announced = known.occasions.filterKeys { it in stillThere } +
         (inView + shown).associate { it.message.occasion to Announced(it.message.tag, it.level) }
     val current = occasions
+        // What another instance left goes, even if both should use the same key.
+        .filter { memory?.instance == situation.instance }
         .filter { it.standing == Standing.OPEN }
         .filter { announced[it.message.occasion]?.postponedUntil == null }
         .filter { it.message.occasion in announced }
         .mapTo(mutableSetOf()) { it.message.tag }
     return Plan(
         show = shown.map { it.message },
-        remove = known.occasions.values.map { it.tag }.toSet() - current,
+        // What is on the phone without being remembered was left by a check that Android ended,
+        // or belongs to an instance connected before.
+        remove = (memory?.occasions?.values.orEmpty().map { it.tag } + situation.onScreen).toSet() - current,
         refreshCareInView = inView.isNotEmpty(),
         memory = known.copy(occasions = announced),
     )
 }
+
+/**
+ * As many as Android accepts beside those already there; the rest follows with a later check.
+ *
+ * It drops what is beyond its limit without a word. Frost cannot wait, so some places are kept
+ * for it.
+ */
+private fun List<Occasion>.fitting(onScreen: Set<String>): List<Occasion> {
+    val (replacing, additional) = partition { it.message.tag in onScreen }
+    val (frost, others) = additional.partition { it.message.kind == MessageKind.FROST }
+    val shownFrost = frost.take((MAX_ON_SCREEN - onScreen.size).coerceAtLeast(0))
+    val shownOthers = others.take((MAX_ON_SCREEN - KEPT_FOR_FROST - onScreen.size).coerceAtLeast(0))
+    return filter { it in replacing || it in shownFrost || it in shownOthers }
+}
+
+/** Android keeps at most 25 notifications of one app; one of them is the group's summary. */
+internal const val MAX_ON_SCREEN = 24
+
+internal const val KEPT_FOR_FROST = 4
 
 /** Whether the user has not been told yet: never, of a lower level only, or asked to be told again. */
 private fun Occasion.isNews(before: Announced?, today: LocalDate): Boolean = when {

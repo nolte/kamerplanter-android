@@ -50,4 +50,12 @@
     <string name="settings_refused_address_unusable">Die genannte Adresse ist unbrauchbar — die App kann die Instanz nicht erreichen.</string>
     <string name="settings_link_refused_title">Dieser Link lässt sich nicht öffnen</string>
     <string name="settings_link_refused_dismiss">OK</string>
+
+    <string name="settings_notifications_title">Benachrichtigungen</string>
+    <string name="settings_notifications_body">Die App fragt deine Instanz etwa stündlich nach fälliger Pflege, Aufgaben und Frostwarnungen.</string>
+    <string name="settings_notifications_last_check">Zuletzt erfolgreich geprüft: %1$s</string>
+    <string name="settings_notifications_no_check">Noch nicht erfolgreich geprüft</string>
+    <string name="settings_notifications_refused">Die Benachrichtigungen sind angehalten: Die Instanz akzeptiert diese Anmeldung nicht mehr. Verbinde dich neu, um sie fortzusetzen.</string>
+    <string name="settings_notifications_blocked">Android blockiert Benachrichtigungen dieser App.</string>
+    <string name="settings_notifications_open_system">Benachrichtigungseinstellungen öffnen</string>
 </resources>

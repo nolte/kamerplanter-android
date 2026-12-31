@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What a plant needs, on a badge in the app and in a notification. -->
+    <string name="care_watering">Water</string>
+    <string name="care_fertilizing">Fertilise</string>
+    <string name="care_repotting">Repot</string>
+    <string name="care_pest_check">Check for pests</string>
+    <string name="care_other">Needs attention</string>
+    <string name="care_location_check">Check location</string>
+    <string name="care_humidity_check">Check humidity</string>
+    <string name="care_deadheading">Deadhead</string>
+    <string name="care_tuber_dig">Lift tubers</string>
+    <string name="care_storage_check">Check storage</string>
+    <string name="care_spring_uncover">Uncover for spring</string>
+    <string name="care_winter_protection">Add winter protection</string>
+    <string name="care_dormancy_health_check">Check dormancy</string>
+    <string name="care_quarter_climate_check">Seasonal climate check</string>
+    <string name="care_overdue_since">Overdue since %1$s</string>
+    <string name="care_due_on">Due %1$s</string>
+
+    <!-- Notification channels, listed in Android's settings. -->
+    <string name="channel_care">Care</string>
+    <string name="channel_tasks">Tasks</string>
+    <string name="channel_frost">Frost</string>
+    <string name="channel_general">Other messages</string>
+
+    <!-- Notification texts. %1$s is a date, e.g. "18 Aug". -->
+    <string name="message_task_due_on">Task due %1$s</string>
+    <string name="message_task_due">Task due</string>
+    <string name="message_task_assigned">Assigned to you</string>
+    <string name="message_frost">Frost expected</string>
+    <!-- %1$s is a number, e.g. "-2.5". -->
+    <string name="message_frost_temperature">down to %1$s °C</string>
+    <!-- Above several notifications folded into one. -->
+    <string name="message_summary">Messages from your garden</string>
+
+    <!-- All a locked phone shows when it hides sensitive content: the kind and nothing else. -->
+    <string name="message_public_care">Care due</string>
+    <string name="message_public_task">Task</string>
+    <string name="message_public_frost">Frost warning</string>
+    <string name="message_public_general">Message</string>
+</resources>

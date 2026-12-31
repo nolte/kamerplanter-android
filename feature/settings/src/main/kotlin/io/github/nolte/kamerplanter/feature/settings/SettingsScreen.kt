@@ -72,7 +72,7 @@ fun SettingsScreen(
     )
     // Asked whenever this screen is reached without it, not only while scanning. Tying it to
     // the scanner left it unreachable for the user who needs it most: someone already
-    // connected to `192.168.x.x` who updates to Android 16 has every request dropped from
+    // connected to `192.168.x.x` who updates to Android 17 has every request dropped from
     // then on, and the scanner sits behind disconnecting the connection that stopped working.
     // Settings is where connections live, so the ask has a visible reason here.
     //
@@ -94,8 +94,8 @@ fun SettingsScreen(
             entry = EntryActions(
                 onSubmit = viewModel::submit,
                 onSelectTenant = viewModel::selectTenant,
+                onCancel = viewModel::cancel,
             ),
-            onCancel = viewModel::cancel,
             onDisconnect = viewModel::disconnect,
             scanner = ScannerActions(
                 onQrDetected = viewModel::onQrDetected,
@@ -114,6 +114,16 @@ fun SettingsScreen(
                 canAsk = localNetwork.canAsk,
                 onOpenSettings = localNetwork.openSettings,
             ),
+            notifications = { isConnected ->
+                NotificationSettings(
+                    isConnected = isConnected,
+                    localNetwork = PermissionActions(
+                        onRequest = localNetwork.request,
+                        canAsk = localNetwork.canAsk,
+                        onOpenSettings = localNetwork.openSettings,
+                    ).takeIf { !localNetwork.isGranted },
+                )
+            },
         ),
         modifier = modifier,
     )
@@ -124,12 +134,13 @@ internal class ConnectionActions(
     val onConnect: (ConnectionMethod) -> Unit,
     /** What the user hands the machine mid-attempt: a typed request, or the tenant pick. */
     val entry: EntryActions,
-    val onCancel: () -> Unit,
     val onDisconnect: () -> Unit,
     /** Everything the scanner needs, grouped: only one state uses any of it. */
     val scanner: ScannerActions,
     /** The local-network grant, for the failure screen to offer where it may be the cause. */
     val localNetwork: PermissionActions,
+    /** The notification switch, told whether an instance is connected. */
+    val notifications: @Composable (Boolean) -> Unit,
 )
 
 /** The mid-attempt inputs: a typed request (R13) and the tenant choice (R15). */
@@ -137,6 +148,7 @@ internal class EntryActions(
     /** Hands a typed request to verification; the machine ignores a stale one. */
     val onSubmit: (ConnectionRequest) -> Unit,
     val onSelectTenant: (Tenant) -> Unit,
+    val onCancel: () -> Unit,
 )
 
 /** The scanner's own callbacks and its camera grant. */
@@ -171,30 +183,33 @@ private fun SettingsContent(
     Box(modifier = modifier.fillMaxSize()) {
         when (state) {
             ConnectionState.Loading -> CenteredProgress()
-            ConnectionState.Disconnected -> NotConnectedBody(onConnect = actions.onConnect)
+            ConnectionState.Disconnected -> NotConnectedBody(
+                onConnect = actions.onConnect,
+                notifications = { actions.notifications(false) },
+            )
             is ConnectionState.Collecting.ApiKeyEntry -> ApiKeyEntryBody(
                 prefilledBaseUrl = state.prefilledBaseUrl,
                 onSubmit = actions.entry.onSubmit,
-                onCancel = actions.onCancel,
+                onCancel = actions.entry.onCancel,
             )
             is ConnectionState.Collecting.LightModeEntry -> LightModeEntryBody(
                 prefilledBaseUrl = state.prefilledBaseUrl,
                 onSubmit = actions.entry.onSubmit,
-                onCancel = actions.onCancel,
+                onCancel = actions.entry.onCancel,
             )
             is ConnectionState.Discovered -> DiscoveredBody(
                 state = state,
                 onConnect = actions.onConnect,
-                onDismiss = actions.onCancel,
+                onDismiss = actions.entry.onCancel,
             )
             is ConnectionState.LinkRefused -> LinkRefusedBody(
                 reason = state.reason,
-                onDismiss = actions.onCancel,
+                onDismiss = actions.entry.onCancel,
             )
             is ConnectionState.Collecting.ScanningQr -> ScanningBody(
                 hasCameraPermission = hasCameraPermission,
                 scanner = actions.scanner,
-                onCancel = actions.onCancel,
+                onCancel = actions.entry.onCancel,
             )
             ConnectionState.CameraUnavailable -> CameraUnavailableBody(
                 onRetry = { actions.onConnect(ConnectionMethod.QR_PAIRING) },
@@ -205,12 +220,13 @@ private fun SettingsContent(
             is ConnectionState.SelectingTenant -> TenantChoiceBody(
                 tenants = state.tenants,
                 onSelect = actions.entry.onSelectTenant,
-                onCancel = actions.onCancel,
+                onCancel = actions.entry.onCancel,
             )
             is ConnectionState.Connected -> ConnectedBody(
                 connection = state.connection,
                 onConnect = actions.onConnect,
                 onDisconnect = actions.onDisconnect,
+                notifications = { actions.notifications(true) },
             )
             is ConnectionState.Failed -> FailedBody(
                 reason = state.reason,
@@ -346,7 +362,10 @@ private fun TenantChoiceBody(
  * below it.
  */
 @Composable
-private fun NotConnectedBody(onConnect: (ConnectionMethod) -> Unit) {
+private fun NotConnectedBody(
+    onConnect: (ConnectionMethod) -> Unit,
+    notifications: @Composable () -> Unit,
+) {
     CenteredColumn {
         Text(
             text = stringResource(R.string.settings_pairing_title),
@@ -358,6 +377,7 @@ private fun NotConnectedBody(onConnect: (ConnectionMethod) -> Unit) {
             modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
         )
         MethodButtons(onConnect = onConnect)
+        notifications()
     }
 }
 
@@ -719,6 +739,7 @@ private fun ConnectedBody(
     connection: Connection,
     onConnect: (ConnectionMethod) -> Unit,
     onDisconnect: () -> Unit,
+    notifications: @Composable () -> Unit,
 ) {
     CenteredColumn {
         Text(
@@ -751,6 +772,7 @@ private fun ConnectedBody(
                 modifier = Modifier.padding(top = 12.dp),
             )
         }
+        notifications()
         Text(
             text = stringResource(R.string.settings_change_connection),
             style = MaterialTheme.typography.titleSmall,
@@ -898,6 +920,8 @@ private fun CenteredColumn(content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            // The connected screen outgrows a small phone, or a large font on any.
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,

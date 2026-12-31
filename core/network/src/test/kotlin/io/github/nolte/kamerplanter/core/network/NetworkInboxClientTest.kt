@@ -251,6 +251,14 @@ class NetworkInboxClientTest {
         assertNull(client().loadOpenCare())
     }
 
+    /** At the instance's address in another Wi-Fi. */
+    @Test
+    fun `a stranger's refusal is not the instance's`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(401).setHeader("Content-Type", "text/html").setBody("<html>"))
+
+        assertFalse((client().loadInbox() as InboxOutcome.Unavailable).isUnreachable)
+    }
+
     @Test
     fun `reads the quiet hours`() = runTest {
         answer(

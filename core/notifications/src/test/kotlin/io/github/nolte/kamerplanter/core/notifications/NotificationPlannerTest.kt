@@ -391,6 +391,26 @@ class NotificationPlannerTest {
         assertEquals("other", other.memory.instance)
     }
 
+    // --- Android's limit ---
+
+    @Test
+    fun `what Android has no room for waits, and frost does not`() {
+        val tasks = (1..30).map { task().copy(key = "k$it", taskKey = "k$it") }
+        val first = plan(tasks, emptyList(), nothingKnown, at())
+        val tags = first.show.map { it.tag }.toSet()
+        val full = plan(tasks + frost(tomorrow), emptyList(), first.memory, at().copy(onScreen = tags))
+        val afterSwipes = plan(tasks + frost(tomorrow), emptyList(), full.memory, at())
+
+        assertEquals(MAX_ON_SCREEN - KEPT_FOR_FROST, first.show.size)
+        assertEquals(listOf(MessageKind.FROST), full.kinds())
+        assertEquals(tasks.size - first.show.size, afterSwipes.show.size)
+        assertTrue(afterSwipes.show.none { it.tag in tags })
+
+        val done = tasks.map { if (it.taskKey == "k1") it.copy(isActedOn = true) else it }
+        val freed = plan(done, emptyList(), first.memory, at().copy(onScreen = tags))
+        assertEquals("the place of what is done is free at once", 1, freed.show.size)
+    }
+
     // --- Quiet hours (R17, R18) ---
 
     @Test

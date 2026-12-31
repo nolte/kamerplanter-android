@@ -57,4 +57,14 @@
     <string name="settings_refused_address_unusable">The address named here cannot be used — the app cannot reach the instance it points at.</string>
     <string name="settings_link_refused_title">This link cannot be opened</string>
     <string name="settings_link_refused_dismiss">OK</string>
+
+    <!-- The notification switch (R-11). -->
+    <string name="settings_notifications_title">Notifications</string>
+    <string name="settings_notifications_body">The app asks your instance about once an hour for due care, tasks and frost warnings.</string>
+    <!-- %1$s is a date and time. -->
+    <string name="settings_notifications_last_check">Last checked successfully: %1$s</string>
+    <string name="settings_notifications_no_check">Not checked successfully yet</string>
+    <string name="settings_notifications_refused">Notifications have stopped: the instance no longer accepts this sign-in. Connect again to resume them.</string>
+    <string name="settings_notifications_blocked">Android blocks notifications from this app.</string>
+    <string name="settings_notifications_open_system">Open notification settings</string>
 </resources>

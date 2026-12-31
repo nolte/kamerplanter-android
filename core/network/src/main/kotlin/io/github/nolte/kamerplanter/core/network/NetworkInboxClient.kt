@@ -53,7 +53,7 @@ class NetworkInboxClient @Inject constructor(
         for (page in 0 until MAX_PAGES) {
             val response = api.list(tenant, offset = page * PAGE_SIZE, limit = PAGE_SIZE)
             val items = (response.body() as? JsonObject)?.get("items") as? JsonArray
-            if (response.code() in CREDENTIAL_REFUSED) return InboxOutcome.Unauthorized
+            if (response.code() in CREDENTIAL_REFUSED && response.isFromInstance()) return InboxOutcome.Unauthorized
             if (!response.isSuccessful || items == null) {
                 return InboxOutcome.Unavailable("the instance answered HTTP ${response.code()}")
             }
@@ -175,6 +175,14 @@ internal data class SnoozeRequest(
     @SerialName("reminder_type") val reminderType: String,
     @SerialName("snooze_days") val snoozeDays: Int,
 )
+
+/**
+ * Whether this can be the instance's own answer: it always speaks JSON, errors included.
+ *
+ * A check also runs in a foreign Wi-Fi, where another device may hold the instance's address
+ * and refuse a request it does not know. That must not count as the credential being refused.
+ */
+private fun Response<*>.isFromInstance(): Boolean = headers()["Content-Type"]?.contains("json") == true
 
 /** An entry, or `null` where it lacks what every reader needs: a key and a type. */
 private fun JsonElement.asInboxEntry(): InboxEntry? {

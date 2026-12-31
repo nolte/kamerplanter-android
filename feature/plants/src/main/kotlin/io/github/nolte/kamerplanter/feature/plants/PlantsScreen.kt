@@ -1,7 +1,5 @@
 package io.github.nolte.kamerplanter.feature.plants
 
-import android.content.Context
-import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,8 +46,10 @@ import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import io.github.nolte.kamerplanter.core.network.CareAction
 import io.github.nolte.kamerplanter.core.network.PlantSummary
+import io.github.nolte.kamerplanter.core.notifications.asShortDate
+import io.github.nolte.kamerplanter.core.notifications.careLabelRes
 import java.time.LocalDate
-import java.time.ZoneId
+import io.github.nolte.kamerplanter.core.notifications.R as CareText
 
 /**
  * The Plants tab: the connected tenant's plant instances, one row each, narrowed by search
@@ -324,7 +324,7 @@ private fun PlantThumbnail(plant: PlantSummary, imageLoader: ImageLoader?) {
  */
 @Composable
 internal fun CareBadge(action: CareAction, modifier: Modifier = Modifier) {
-    val task = stringResource(action.labelRes())
+    val task = stringResource(careLabelRes(action.kind))
     val due = action.dueLabel()
     val container = if (action.isOverdue) {
         MaterialTheme.colorScheme.errorContainer
@@ -375,52 +375,9 @@ internal fun CareBadge(action: CareAction, modifier: Modifier = Modifier) {
 @Composable
 private fun CareAction.dueLabel(): String? {
     val date = dueDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return null
-    val template = if (isOverdue) R.string.plants_care_overdue_since else R.string.plants_care_due_on
+    val template = if (isOverdue) CareText.string.care_overdue_since else CareText.string.care_due_on
     return stringResource(template, date.asShortDate(LocalContext.current))
 }
-
-/**
- * The date, abbreviated, and without the year when it is this one.
- *
- * Left in full, "Überfällig seit 10.08.2026" wrapped the badge onto a second line for most
- * plants — four characters of year, on every row, saying what the reader already knows.
- * [DateUtils] rather than a hand-built pattern because dropping a year from a date format is
- * locale-specific work: the platform already knows where the year sits in each one.
- */
-private fun LocalDate.asShortDate(context: Context): String {
-    val millis = atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-    var flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH
-    if (year == LocalDate.now().year) flags = flags or DateUtils.FORMAT_NO_YEAR
-    return DateUtils.formatDateTime(context, millis, flags)
-}
-
-/**
- * The task in the user's language.
- *
- * All thirteen `reminder_type` values the backend defines, not the four that happened to be
- * needed first. The other nine fell to the catch-all — and the catch-all reads "needs
- * attention", which is both vaguer and more alarming than the named tasks it stood in for: a
- * humidity check announced itself as more serious than an overdue watering. The catch-all
- * stays for a type a later release adds (R-COMPAT-3), which is what it is for.
- */
-private fun CareAction.labelRes(): Int = CARE_LABELS[kind] ?: R.string.plants_care_other
-
-/** Every `reminder_type` the backend defines, in the order its own enum lists them. */
-private val CARE_LABELS = mapOf(
-    "watering" to R.string.plants_care_watering,
-    "fertilizing" to R.string.plants_care_fertilizing,
-    "repotting" to R.string.plants_care_repotting,
-    "pest_check" to R.string.plants_care_pest_check,
-    "location_check" to R.string.plants_care_location_check,
-    "humidity_check" to R.string.plants_care_humidity_check,
-    "deadheading" to R.string.plants_care_deadheading,
-    "tuber_dig" to R.string.plants_care_tuber_dig,
-    "storage_check" to R.string.plants_care_storage_check,
-    "spring_uncover" to R.string.plants_care_spring_uncover,
-    "winter_protection" to R.string.plants_care_winter_protection,
-    "dormancy_health_check" to R.string.plants_care_dormancy_health_check,
-    "quarter_climate_check" to R.string.plants_care_quarter_climate_check,
-)
 
 @Composable
 internal fun CenteredMessage(
