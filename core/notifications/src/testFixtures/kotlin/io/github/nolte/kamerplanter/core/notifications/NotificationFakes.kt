@@ -35,6 +35,14 @@ class FakePublisher : NotificationPublisher {
         messages.associateByTo(onScreen) { it.tag }
     }
 
+    /** What came back because its answer failed. */
+    val failed = mutableListOf<Message>()
+
+    override fun showFailed(message: Message) {
+        failed += message
+        onScreen[message.tag] = message
+    }
+
     override fun remove(tags: Set<String>) {
         onScreen -= tags
     }

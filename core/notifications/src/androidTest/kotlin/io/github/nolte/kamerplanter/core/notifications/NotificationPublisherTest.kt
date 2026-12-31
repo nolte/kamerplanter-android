@@ -177,6 +177,41 @@ class NotificationPublisherTest {
     }
 
     @Test
+    fun onlyCareTheUserMayAnswerOffersTheAnswers() {
+        publisher.show(listOf(watering.copy(canAnswer = true), watering.copy(tag = "care:p2:watering"), task))
+
+        val shown = awaitCount(4)
+        assertEquals(
+            listOf(R.string.message_action_done, R.string.message_action_tomorrow).map(context::getString),
+            shown.getValue(watering.tag).notification.actions.map { it.title.toString() },
+        )
+        assertEquals(null, shown.getValue("care:p2:watering").notification.actions)
+        assertEquals(null, shown.getValue(task.tag).notification.actions)
+    }
+
+    @Test
+    fun aFailedAnswerComesBackWithItsNoteAndCanBeGivenAgain() {
+        publisher.showFailed(watering.copy(canAnswer = true))
+
+        val shown = awaitCount(2).getValue(watering.tag).notification
+        assertEquals(
+            context.getString(R.string.message_answer_failed),
+            shown.text(Notification.EXTRA_TEXT),
+        )
+        assertEquals(2, shown.actions.size)
+    }
+
+    @Test
+    fun aTapOnTheFoldedGroupKeepsItsMessages() {
+        publisher.show(listOf(watering, task))
+
+        val shown = awaitCount(3)
+        val summary = shown.values.single { it.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0 }
+        assertEquals(0, summary.notification.flags and Notification.FLAG_AUTO_CANCEL)
+        assertTrue(shown.getValue(task.tag).notification.flags and Notification.FLAG_AUTO_CANCEL != 0)
+    }
+
+    @Test
     fun canShowFollowsTheSystemSetting() {
         assertEquals(NotificationManagerCompat.from(context).areNotificationsEnabled(), publisher.canShow())
     }

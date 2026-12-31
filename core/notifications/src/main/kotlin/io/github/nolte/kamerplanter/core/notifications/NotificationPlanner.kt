@@ -85,7 +85,7 @@ fun planNotifications(
         .filter { it.message.occasion in announced }
         .mapTo(mutableSetOf()) { it.message.tag }
     return Plan(
-        show = shown.map { it.message },
+        show = shown.map { it.message.copy(instance = situation.instance) },
         // What is on the phone without being remembered was left by a check that Android ended,
         // or belongs to an instance connected before.
         remove = (memory?.occasions?.values.orEmpty().map { it.tag } + situation.onScreen).toSet() - current,
@@ -104,7 +104,8 @@ private fun List<Occasion>.fitting(onScreen: Set<String>): List<Occasion> {
     val (replacing, additional) = partition { it.message.tag in onScreen }
     val (frost, others) = additional.partition { it.message.kind == MessageKind.FROST }
     val shownFrost = frost.take((MAX_ON_SCREEN - onScreen.size).coerceAtLeast(0))
-    val shownOthers = others.take((MAX_ON_SCREEN - KEPT_FOR_FROST - onScreen.size).coerceAtLeast(0))
+    val keptForFrost = maxOf(KEPT_FOR_FROST, shownFrost.size)
+    val shownOthers = others.take((MAX_ON_SCREEN - keptForFrost - onScreen.size).coerceAtLeast(0))
     return filter { it in replacing || it in shownFrost || it in shownOthers }
 }
 

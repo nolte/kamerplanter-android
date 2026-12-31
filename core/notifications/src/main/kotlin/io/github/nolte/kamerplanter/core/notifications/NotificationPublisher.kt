@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
@@ -27,6 +28,9 @@ interface NotificationPublisher {
 
     /** Shows [messages], replacing those with the same tag, with one sound for all of them. */
     fun show(messages: List<Message>)
+
+    /** Brings back a notification whose answer did not get through, with a note that says so. */
+    fun showFailed(message: Message)
 
     fun remove(tags: Set<String>)
 
@@ -79,16 +83,21 @@ class SystemNotificationPublisher @Inject constructor(
         },
     )
 
+    override fun show(messages: List<Message>) = show(messages, note = null)
+
+    override fun showFailed(message: Message) =
+        show(listOf(message), note = context.getString(R.string.message_answer_failed))
+
     // Without the permission Android drops the notification; nothing is thrown, and
     // `CheckNotifications` asked before.
     @SuppressLint("MissingPermission")
-    override fun show(messages: List<Message>) {
+    private fun show(messages: List<Message>, note: String?) {
         if (messages.isEmpty()) return
         prepare()
         // One of them sounds for all (R9). Not the first come what may: its channel may be
         // the one the user silenced or blocked.
         val sounding = messages.firstOrNull { it.kind.channel.isAudible() }
-        messages.forEach { manager.notify(it.tag, MESSAGE_ID, notification(it, isSilent = it != sounding)) }
+        messages.forEach { manager.notify(it.tag, MESSAGE_ID, notification(it, note, isSilent = it != sounding)) }
         manager.notify(SUMMARY_TAG, MESSAGE_ID, summary((sounding ?: messages.first()).kind.channel))
     }
 
@@ -108,18 +117,27 @@ class SystemNotificationPublisher @Inject constructor(
     private fun Channel.isAudible(): Boolean = manager.getNotificationChannelCompat(id)
         .let { it == null || it.importance >= NotificationManagerCompat.IMPORTANCE_DEFAULT }
 
-    private fun notification(message: Message, isSilent: Boolean): Notification {
+    private fun notification(message: Message, note: String?, isSilent: Boolean): Notification {
         val channel = message.kind.channel
         val wording = message.wording(context)
         return builder(channel)
             .setContentTitle(wording.title)
-            .setContentText(wording.text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(wording.detail))
+            .setContentText(note ?: wording.text)
+            .setStyle(
+                NotificationCompat.BigTextStyle().bigText(listOfNotNull(note, wording.detail).joinToString("\n")),
+            )
+            .setContentIntent(open(message))
+            .apply { if (message.canAnswer) Answer.entries.forEach { addAction(0, it.label(), send(message, it)) } }
             .setCategory(message.kind.category)
             .setSilent(isSilent)
             // What a locked phone shows instead, if Android is set to hide the rest (R12).
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPublicVersion(builder(channel).setContentTitle(context.getString(channel.publicTitle)).build())
+            .setPublicVersion(
+                builder(channel)
+                    .setContentTitle(context.getString(channel.publicTitle))
+                    .setContentIntent(open(message))
+                    .build(),
+            )
             .build()
     }
 
@@ -127,7 +145,11 @@ class SystemNotificationPublisher @Inject constructor(
     private fun summary(channel: Channel): Notification = builder(channel)
         .setContentTitle(context.getString(R.string.message_summary))
         .setGroupSummary(true)
+        // A tap on the folded group opens the app. Going away with it, the summary would take
+        // every message along, and a task or a frost warning is found nowhere else in the app.
+        .setAutoCancel(false)
         .setSilent(true)
+        .setContentIntent(launch()?.let(::openActivity))
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         .build()
 
@@ -135,12 +157,29 @@ class SystemNotificationPublisher @Inject constructor(
         .setSmallIcon(R.drawable.ic_notification)
         .setGroup(GROUP)
         .setAutoCancel(true)
-        .setContentIntent(openApp())
 
-    private fun openApp(): PendingIntent? =
-        context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-            PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
-        }
+    /** Straight to the activity: Android forbids a notification to reach it by a detour. */
+    private fun open(message: Message): PendingIntent? =
+        launch()?.setAction(ACTION_OPEN_MESSAGE)?.putMessage(message)?.let(::openActivity)
+
+    private fun launch(): Intent? = context.packageManager.getLaunchIntentForPackage(context.packageName)
+
+    private fun openActivity(intent: Intent): PendingIntent =
+        PendingIntent.getActivity(context, 0, intent, PENDING_INTENT_FLAGS)
+
+    private fun send(message: Message, answer: Answer): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        0,
+        Intent(context, AnswerReceiver::class.java).setAction(answer.name).putMessage(message),
+        PENDING_INTENT_FLAGS,
+    )
+
+    private fun Answer.label(): String = context.getString(
+        when (this) {
+            Answer.DONE -> R.string.message_action_done
+            Answer.TOMORROW -> R.string.message_action_tomorrow
+        },
+    )
 
     private companion object {
         const val GROUP = "inbox"
@@ -148,5 +187,8 @@ class SystemNotificationPublisher @Inject constructor(
 
         /** Tags tell the notifications apart, so one number serves them all. */
         const val MESSAGE_ID = 1
+
+        /** Updated, because the tag outlives the occasion the last one was about. */
+        const val PENDING_INTENT_FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     }
 }

@@ -6,11 +6,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.qualifiers.ApplicationContext
-import dagger.hilt.components.SingletonComponent
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -56,14 +52,7 @@ class WorkManagerCheckSchedule @Inject constructor(
 class CheckWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
 
     override suspend fun doWork(): Result {
-        val check = EntryPointAccessors.fromApplication(applicationContext, Dependencies::class.java).check()
+        val check = applicationContext.notificationDependencies().check()
         return if (check()) Result.success() else Result.retry()
-    }
-
-    /** WorkManager creates the worker, so it has to fetch what Hilt would otherwise inject. */
-    @EntryPoint
-    @InstallIn(SingletonComponent::class)
-    interface Dependencies {
-        fun check(): CheckNotifications
     }
 }
