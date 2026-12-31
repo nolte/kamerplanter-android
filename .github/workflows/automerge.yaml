@@ -29,7 +29,7 @@ jobs:
     # An App-token-authored merge triggers downstream workflows
     # (release-drafter); a GITHUB_TOKEN-authored one does not (loop guard).
     # Falls back to GITHUB_TOKEN when `vars.PORTFOLIO_APP_ID` is unset.
-    uses: nolte/gh-plumbing/.github/workflows/reusable-automerge.yaml@32b92a0aee7e4cb3da152e496bacb95402f911d7 # v3.1.0
+    uses: nolte/gh-plumbing/.github/workflows/reusable-automerge.yaml@94c5df1f51f86827506525832da86a8ff89a2877 # v4.0.0
     with:
       app-id: ${{ vars.PORTFOLIO_APP_ID }}
     secrets:
