@@ -2,15 +2,9 @@ package io.github.nolte.kamerplanter.core.notifications
 
 import io.github.nolte.kamerplanter.core.connection.ConnectionStore
 import io.github.nolte.kamerplanter.core.connection.TenantRole
-import io.github.nolte.kamerplanter.core.network.CareOverviewClient
 import io.github.nolte.kamerplanter.core.network.CareOverviewOutcome
-import io.github.nolte.kamerplanter.core.network.InboxClient
 import io.github.nolte.kamerplanter.core.network.InboxOutcome
-import io.github.nolte.kamerplanter.core.network.OpenCare
-import io.github.nolte.kamerplanter.core.network.QuietHours
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -26,12 +20,12 @@ import javax.inject.Inject
  * home; the record says when the last check succeeded, and the next one catches up.
  */
 class CheckNotifications @Inject constructor(
-    private val inbox: InboxClient,
-    private val care: CareOverviewClient,
+    private val askInstance: AskInstance,
     private val connections: ConnectionStore,
     private val records: NotificationRecords,
     private val publisher: NotificationPublisher,
     private val clock: Clock,
+    private val careInView: CareInView,
 ) {
 
     /** `false` if the user switched or connected meanwhile, so that the result was dropped. */
@@ -41,13 +35,7 @@ class CheckNotifications @Inject constructor(
         if (!before.isActive || connection == null) return true
         records.updateSince(before) { it.copy(firstTryMillis = it.firstTryMillis ?: clock.millis()) }
 
-        val answer = coroutineScope {
-            val entries = async { inbox.loadInbox() }
-            val openCare = async { inbox.loadOpenCare() }
-            val dueCare = async { care.loadDueCare() }
-            val quietHours = async { inbox.loadQuietHours() }
-            Answer(entries.await(), openCare.await(), dueCare.await(), quietHours.await())
-        }
+        val answer = askInstance()
 
         // Not cancellable: what is on the screen and what is remembered about it change together.
         return withContext(NonCancellable) {
@@ -67,7 +55,7 @@ class CheckNotifications @Inject constructor(
     }
 
     private suspend fun settle(
-        answer: Answer,
+        answer: InstanceAnswer,
         before: NotificationRecord,
         instance: String,
         canAnswer: Boolean,
@@ -99,6 +87,7 @@ class CheckNotifications @Inject constructor(
                 firstTry = record.firstTryMillis?.let {
                     Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC).toLocalDate()
                 },
+                isCareInView = careInView.isShown,
                 canAnswer = canAnswer,
             ),
         )
@@ -106,6 +95,7 @@ class CheckNotifications @Inject constructor(
         // where the other order would lose it.
         publisher.remove(plan.remove)
         publisher.show(plan.show)
+        if (plan.refreshCareInView) careInView.refresh()
         records.updateSince(before) {
             it.copy(
                 isUnreachable = false,
@@ -120,14 +110,4 @@ class CheckNotifications @Inject constructor(
         before: NotificationRecord,
         change: (NotificationRecord) -> NotificationRecord,
     ) = update { if (it.generation == before.generation) change(it) else it }
-
-    private class Answer(
-        val inbox: InboxOutcome,
-        val openCare: List<OpenCare>?,
-        val care: CareOverviewOutcome,
-        val quietHours: QuietHours?,
-    ) {
-        /** By the inbox alone: only it can tell the instance's refusal from a stranger's. */
-        val isRefused = inbox == InboxOutcome.Unauthorized
-    }
 }

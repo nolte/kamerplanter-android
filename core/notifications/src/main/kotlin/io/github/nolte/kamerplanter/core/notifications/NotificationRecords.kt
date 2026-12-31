@@ -44,11 +44,13 @@ data class NotificationRecord(
      * before such a step must not write its result after it.
      */
     val generation: Int = 0,
+    /** The hint in "Today" has served its purpose: dismissed, or notifications were switched on. */
+    val isHintDone: Boolean = false,
 ) {
     val isActive: Boolean get() = isOn && !isRefused
 
     /** The same switch, with nothing known about any instance. */
-    fun forgotten() = NotificationRecord(isOn = isOn, generation = generation + 1)
+    fun forgotten() = NotificationRecord(isOn = isOn, generation = generation + 1, isHintDone = isHintDone)
 }
 
 /** [QuietHours] as they are stored. */

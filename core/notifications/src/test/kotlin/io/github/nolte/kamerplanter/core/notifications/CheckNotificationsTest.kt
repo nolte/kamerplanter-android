@@ -13,6 +13,9 @@ import io.github.nolte.kamerplanter.core.network.InboxEntry
 import io.github.nolte.kamerplanter.core.network.InboxOutcome
 import io.github.nolte.kamerplanter.core.network.OpenCare
 import io.github.nolte.kamerplanter.core.network.QuietHours
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,6 +29,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /** What one check does with the instance's answer, a missing one and a refusal (F-15, F-19). */
+@OptIn(ExperimentalCoroutinesApi::class)
 class CheckNotificationsTest {
 
     private val today = LocalDate.of(2026, 12, 31)
@@ -36,6 +40,7 @@ class CheckNotificationsTest {
     )
     private val publisher = FakePublisher()
     private val instance = FakeInstance()
+    private val careInView = CareInView()
 
     private val watering = InboxEntry(
         key = "n1",
@@ -51,12 +56,12 @@ class CheckNotificationsTest {
         DueCare("p1", "Monstera", null, CareAction("watering", "due_today", today.toString()))
 
     private suspend fun check(time: String = "12:00", day: LocalDate = today) = CheckNotifications(
-        inbox = instance,
-        care = instance,
+        askInstance = AskInstance(inbox = instance, care = instance),
         connections = connections,
         records = NotificationRecords(store),
         publisher = publisher,
         clock = Clock.fixed(Instant.parse("${day}T$time:00Z"), ZoneId.of("Europe/Berlin")),
+        careInView = careInView,
     )()
 
     private fun dueToday() {
@@ -225,6 +230,25 @@ class CheckNotificationsTest {
         store.updateData { it.copy(memory = Memory(connection.instance)) }
         check()
         assertFalse(publisher.onScreen.values.single().canAnswer)
+    }
+
+    @Test
+    fun `care due while Today is open refreshes the list, a frost warning is posted`() = runTest {
+        dueToday()
+        val frost = InboxEntry("n2", "frost_forecast_warning", "Frost", "b", siteKey = "s1", frostDate = today)
+        instance.inbox = InboxOutcome.Loaded(listOf(watering, frost))
+        var refreshes = 0
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { careInView.refreshes.collect { refreshes++ } }
+
+        careInView.isShown = true
+        check()
+        assertEquals(1, refreshes)
+        assertEquals(listOf(MessageKind.FROST), publisher.onScreen.values.map { it.kind })
+
+        careInView.isShown = false
+        check()
+        assertEquals("nothing new, so nothing to refresh or post", 1, refreshes)
+        assertEquals(1, publisher.shown.size)
     }
 
     private class FakeInstance : InboxClient, CareOverviewClient {

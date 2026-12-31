@@ -8,11 +8,16 @@ import io.github.nolte.kamerplanter.core.connection.ConnectionStore
 import io.github.nolte.kamerplanter.core.network.CareOverviewClient
 import io.github.nolte.kamerplanter.core.network.CareOverviewOutcome
 import io.github.nolte.kamerplanter.core.network.PlantDataChanges
+import io.github.nolte.kamerplanter.core.notifications.CareInView
+import io.github.nolte.kamerplanter.core.notifications.NotificationControl
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -30,7 +35,13 @@ class TodayViewModel @Inject constructor(
     private val care: CareOverviewClient,
     connections: ConnectionStore,
     changes: PlantDataChanges,
+    private val notifications: NotificationControl,
+    private val careInView: CareInView,
 ) : ViewModel() {
+
+    /** Points out that notifications exist, until dismissed or switched on once (R5). */
+    val isHintDue: StateFlow<Boolean> =
+        notifications.isHintDue.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _state = MutableStateFlow<TodayState>(TodayState.Loading)
     val state: StateFlow<TodayState> = _state.asStateFlow()
@@ -61,16 +72,28 @@ class TodayViewModel @Inject constructor(
                     }
                 }
         }
-        // A plant's page confirmed something: what is due has changed. An answer already on
+        // A plant's page confirmed something, or a check found new care: what is due has changed. An answer already on
         // its way may have been read before that write, so it is discarded rather than
         // trusted — skipping the reload here would leave the confirmed reminder on screen.
         viewModelScope.launch {
-            changes.changes.collect { reload(supersede = true, visibly = false) }
+            merge(changes.changes, careInView.refreshes).collect { reload(supersede = true, visibly = false) }
         }
     }
 
     /** The tab came into view. Called on every resume, not only the first. */
-    fun onShown() = reload(supersede = false, visibly = false)
+    fun onShown() {
+        careInView.isShown = true
+        reload(supersede = false, visibly = false)
+    }
+
+    /** The tab is out of view: from here on due care is announced as a notification again. */
+    fun onHidden() {
+        careInView.isShown = false
+    }
+
+    fun dismissHint() {
+        viewModelScope.launch { notifications.dismissHint() }
+    }
 
     /** Pull-to-refresh. */
     fun refresh() = reload(supersede = false, visibly = true)

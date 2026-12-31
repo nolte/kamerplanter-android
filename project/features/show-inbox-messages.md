@@ -44,13 +44,13 @@ that the app does not decide on its own what is due, is a non-change and carries
 
 ## Test hooks
 
-- **acceptance-1** — `NotificationPlannerTest` per kind; `NotificationPublisherTest` on the rendered words; `NetworkInboxClientTest` for the wire format — pending
-- **acceptance-2** — `NotificationPlannerTest`; `NotificationPublisherTest` — pending
-- **acceptance-3** — `NotificationPlannerTest` — pending
-- **acceptance-4** — `NotificationPublisherTest` for the channels; device run with one channel blocked — pending
-- **acceptance-5** — `NotificationPublisherTest` for the group; device run — pending
-- **acceptance-6** — `NotificationPublisherTest` for the importance; device run — pending
-- **acceptance-7** — `NotificationPublisherTest` for the public version; device run on the lock screen — pending
+- **acceptance-1** — `NotificationPlannerTest` per kind; `NotificationPublisherTest` on the rendered words; `NetworkInboxClientTest` for the wire format — passing
+- **acceptance-2** — `NotificationPlannerTest`; `NotificationPublisherTest` — passing
+- **acceptance-3** — `NotificationPlannerTest` — passing
+- **acceptance-4** — `NotificationPublisherTest` for the channels; device run with one channel blocked — test passing; blocked channel on a device pending
+- **acceptance-5** — `NotificationPublisherTest` for the group; device run — passing; emulator run (API 37, throwaway `v0.6.1` instance) on 2026-12-31
+- **acceptance-6** — `NotificationPublisherTest` for the importance; device run — test passing; device run pending
+- **acceptance-7** — `NotificationPublisherTest` for the public version; device run on the lock screen — passing; emulator run (API 37, throwaway `v0.6.1` instance) on 2026-12-31
 
 ## Consistency notes
 
@@ -64,5 +64,9 @@ not cost the whole answer.
 
 ## Risks
 
+- Android removes an app's notifications when the phone restarts and when the app is updated.
+  An occasion is announced once, so they do not return. Care is still listed in "Today"; an open
+  task or frost warning is then found only in the web interface. Seen on an emulator with an
+  update on 2026-12-31; no requirement covers it.
 - A task and a frost warning live only in the notification until R-13. See the deviation in
   `project/notification-ledger.md`.

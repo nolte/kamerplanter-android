@@ -42,13 +42,13 @@ Decomposed from `project/requirements/android-notifications.md` (R19–R24, R29)
 
 ## Test hooks
 
-- **acceptance-1** — `NotificationTargetTest` for the route; device run for Back — pending
-- **acceptance-2** — `NotificationTargetTest`; `MessageScreenTest` on the rendered message — pending
-- **acceptance-3** — `NetworkInboxClientTest` for the request; `AnswerCareTest` for the notification; test instance — pending
-- **acceptance-4** — `NetworkInboxClientTest`; `AnswerCareTest`; `NotificationPlannerTest` for the return — pending
-- **acceptance-5** — `AnswerCareTest` with an unreachable, a refusing and an unauthorised client: one call each — pending
-- **acceptance-6** — `NotificationPlannerTest` with a viewer — pending
-- **acceptance-7** — `NetworkInboxClientTest`: no request to the read route exists in the client — pending
+- **acceptance-1** — `NotificationTargetTest` for the route; device run for Back — passing, with `OpenMessageTest` for a second tap and for Back; emulator run on 2026-12-31
+- **acceptance-2** — `NotificationTargetTest`; `MessageScreenTest` on the rendered message — passing; emulator run (API 37, throwaway `v0.6.1` instance) on 2026-12-31
+- **acceptance-3** — `NetworkInboxClientTest` for the request; `AnswerCareTest` for the notification; test instance — passing; throwaway instances with `v0.6.1` and with the backend's `develop` on 2026-12-31
+- **acceptance-4** — `NetworkInboxClientTest`; `AnswerCareTest`; `NotificationPlannerTest` for the return — passing; both instances as above, and announced again on the next day with the phone's clock moved on
+- **acceptance-5** — `AnswerCareTest` with an unreachable, a refusing and an unauthorised client: one call each — passing; emulator run (API 37, throwaway `v0.6.1` instance) on 2026-12-31
+- **acceptance-6** — `NotificationPlannerTest` with a viewer — passing
+- **acceptance-7** — `NetworkInboxClientTest`: no request to the read route exists in the client — passing
 
 ## Consistency notes
 
