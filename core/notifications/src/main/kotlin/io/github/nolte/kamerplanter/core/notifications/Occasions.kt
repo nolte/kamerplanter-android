@@ -87,7 +87,8 @@ private fun List<InboxEntry>.toCareOccasion(careDays: CareDays, today: Today, ca
             // A postponed watering keeps its level and is not overdue on its new day.
             kind = if (level > 0 && day < today.utc) MessageKind.OVERDUE_WATERING else MessageKind.CARE,
             entryKey = entry.key,
-            title = entry.title.ifBlank { careDays.plantName(entry.plantKey, entry.careKind).orEmpty() },
+            // The dashboard first: the entry falls back to a database key for a nameless plant.
+            title = careDays.plantName(entry.plantKey, entry.careKind) ?: entry.title,
             body = entry.body,
             plantKey = entry.plantKey,
             careKind = entry.careKind,

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="care_watering">Gießen</string>
+    <string name="care_fertilizing">Düngen</string>
+    <string name="care_repotting">Umtopfen</string>
+    <string name="care_pest_check">Auf Schädlinge prüfen</string>
+    <string name="care_other">Braucht Aufmerksamkeit</string>
+    <string name="care_location_check">Standort prüfen</string>
+    <string name="care_humidity_check">Luftfeuchte prüfen</string>
+    <string name="care_deadheading">Verblühtes entfernen</string>
+    <string name="care_tuber_dig">Knollen ausgraben</string>
+    <string name="care_storage_check">Einlagerung prüfen</string>
+    <string name="care_spring_uncover">Winterschutz entfernen</string>
+    <string name="care_winter_protection">Winterschutz anbringen</string>
+    <string name="care_dormancy_health_check">Ruhephase prüfen</string>
+    <string name="care_quarter_climate_check">Klimacheck der Saison</string>
+    <string name="care_overdue_since">Überfällig seit %1$s</string>
+    <string name="care_due_on">Fällig am %1$s</string>
+
+    <string name="channel_care">Pflege</string>
+    <string name="channel_tasks">Aufgaben</string>
+    <string name="channel_frost">Frost</string>
+    <string name="channel_general">Andere Nachrichten</string>
+
+    <string name="message_task_due_on">Aufgabe fällig am %1$s</string>
+    <string name="message_task_due">Aufgabe fällig</string>
+    <string name="message_task_assigned">Dir zugewiesen</string>
+    <string name="message_frost">Frost erwartet</string>
+    <string name="message_frost_temperature">bis %1$s °C</string>
+    <string name="message_summary">Nachrichten aus deinem Garten</string>
+
+    <string name="message_public_care">Pflege fällig</string>
+    <string name="message_public_task">Aufgabe</string>
+    <string name="message_public_frost">Frostwarnung</string>
+    <string name="message_public_general">Nachricht</string>
+</resources>

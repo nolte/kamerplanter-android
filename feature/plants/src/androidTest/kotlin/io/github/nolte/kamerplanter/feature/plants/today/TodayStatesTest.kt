@@ -18,6 +18,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
+import io.github.nolte.kamerplanter.core.notifications.R as CareText
 
 /**
  * What the Today tab has to get right on screen, rendered rather than reasoned about.
@@ -103,7 +104,7 @@ class TodayStatesTest {
         composeRule.onNodeWithText("Thirsty", useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithText("Monstera deliciosa", useUnmergedTree = true).assertIsDisplayed()
         composeRule
-            .onNode(hasText(text(R.string.plants_care_watering), substring = true), useUnmergedTree = true)
+            .onNode(hasText(text(CareText.string.care_watering), substring = true), useUnmergedTree = true)
             .assertIsDisplayed()
     }
 
@@ -123,7 +124,7 @@ class TodayStatesTest {
 
         composeRule.onNodeWithText(text(R.string.today_unnamed_plant), useUnmergedTree = true).assertIsDisplayed()
         composeRule
-            .onNode(hasText(text(R.string.plants_care_other), substring = true), useUnmergedTree = true)
+            .onNode(hasText(text(CareText.string.care_other), substring = true), useUnmergedTree = true)
             .assertIsDisplayed()
     }
 

@@ -2,10 +2,12 @@ package io.github.nolte.kamerplanter.core.connection
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -16,7 +18,13 @@ import javax.inject.Singleton
 
 // A new store, not a migration of the dummy's `pairing` file: the old `{base_url, code}`
 // shape has no counterpart in the three-kind model, and a dummy pairing is worth nothing.
-private val Context.connectionDataStore: DataStore<Preferences> by preferencesDataStore(name = "connection")
+//
+// A damaged file reads as no connection. Thrown on instead, it would end the app at every start:
+// the notifications follow this store from the moment the process exists.
+private val Context.connectionDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "connection",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 /**
  * [ConnectionStore] backed by Preferences DataStore, so a connection survives an app

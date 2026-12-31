@@ -53,7 +53,7 @@ class NetworkInboxClient @Inject constructor(
         for (page in 0 until MAX_PAGES) {
             val response = api.list(tenant, offset = page * PAGE_SIZE, limit = PAGE_SIZE)
             val items = (response.body() as? JsonObject)?.get("items") as? JsonArray
-            if (response.code() in CREDENTIAL_REFUSED) return InboxOutcome.Unauthorized
+            if (response.code() in CREDENTIAL_REFUSED && response.isFromInstance()) return InboxOutcome.Unauthorized
             if (!response.isSuccessful || items == null) {
                 return InboxOutcome.Unavailable("the instance answered HTTP ${response.code()}")
             }

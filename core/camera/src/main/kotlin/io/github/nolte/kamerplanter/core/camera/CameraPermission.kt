@@ -70,22 +70,22 @@ fun rememberCameraPermission(requestOnFirstShow: Boolean = true): CameraPermissi
 /**
  * Local-network access, the grant a self-hosted instance needs.
  *
- * Separate from INTERNET since Android 16: without it a connection to a private address is
+ * Separate from INTERNET since Android 17: without it a connection to a private address is
  * dropped silently, so the app sees a connect timeout and reports the instance as unreachable
  * — indistinguishable from a server that is actually down. Requested where an instance address
  * is about to be used, not at startup, so the reason for asking is visible.
  *
- * Reported as granted below API 36, where the permission does not exist and nothing is gated on
+ * Reported as granted below API 37, where the permission does not exist and nothing is gated on
  * it. Not because the platform says so — asked about a name it has never heard of,
  * `checkSelfPermission` answers *denied*, which is the opposite. Without this branch every
- * device under Android 16 held a permanently ungranted permission: the screen offered "grant
+ * device under Android 17 held a permanently ungranted permission: the screen offered "grant
  * local network access in the app settings" after every failure against a private address, for
  * a setting not present there, and each visit fired a request that came back refused without a
  * dialogue and burned `canAsk`.
  */
 @Composable
 fun rememberLocalNetworkPermission(requestOnFirstShow: Boolean = true): CameraPermission {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) {
+    if (Build.VERSION.SDK_INT < LOCAL_NETWORK_SINCE) {
         return remember {
             CameraPermission(isGranted = true, canAsk = false, request = {}, openSettings = {})
         }
@@ -96,10 +96,13 @@ fun rememberLocalNetworkPermission(requestOnFirstShow: Boolean = true): CameraPe
 /**
  * The permission string, spelled out rather than taken from `Manifest.permission`.
  *
- * The constant only exists in the SDK from API 36. Naming it directly would tie compilation to
+ * The constant only exists in the SDK from API 37. Naming it directly would tie compilation to
  * that SDK for a value that is just a string, and the platform resolves it by name anyway.
  */
 private const val PERMISSION_ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
+
+/** The API level that introduced it, by the SDK's own `api-versions.xml`. */
+private const val LOCAL_NETWORK_SINCE = 37
 
 @Composable
 private fun rememberRuntimePermission(

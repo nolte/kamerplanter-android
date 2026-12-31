@@ -1,5 +1,7 @@
 package io.github.nolte.kamerplanter.core.network
 
+import retrofit2.Response
+
 /**
  * The statuses that mean "your credential, not your request".
  *
@@ -17,6 +19,14 @@ package io.github.nolte.kamerplanter.core.network
  * everywhere and a copy of it in each file is a copy that can drift.
  */
 internal val CREDENTIAL_REFUSED = setOf(HTTP_UNAUTHORIZED, HTTP_FORBIDDEN)
+
+/**
+ * Whether this can be the instance's own answer: it always speaks JSON, errors included.
+ *
+ * The app also asks in a foreign Wi-Fi, where another device may hold the instance's address
+ * and refuse a request it does not know. That must not count as the credential being refused.
+ */
+internal fun Response<*>.isFromInstance(): Boolean = headers()["Content-Type"]?.contains("json") == true
 
 internal const val HTTP_UNAUTHORIZED = 401
 internal const val HTTP_FORBIDDEN = 403

@@ -162,6 +162,21 @@ class SessionRefreshTest {
         assertNull(connections.current)
     }
 
+    /** Another device at the instance's address in a foreign Wi-Fi, asked by the hourly check. */
+    @Test
+    fun `a stranger's refusal leaves the session alone`() = runTest {
+        refreshResponse = MockResponse().setResponseCode(401).setHeader("Content-Type", "text/html").setBody("<html>")
+        val credentials = credentials()
+        val connections = connections()
+        val before = connections.current
+        factory(credentials, connections)
+            .create(server.url("/").toString()) { runCatchingBlocking(credentials) }
+            .create(TenantsApi::class.java).listMyTenantsApiV1TenantsGet()
+
+        assertTrue(credentials.stored is Credential.Session)
+        assertEquals(before, connections.current)
+    }
+
     /**
      * Several calls hit 401 at the same moment routinely — the plant list alone fires a
      * handful in parallel. Each refreshing on its own would spend the same single-use token,

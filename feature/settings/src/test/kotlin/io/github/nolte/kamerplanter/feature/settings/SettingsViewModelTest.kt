@@ -15,6 +15,13 @@ import io.github.nolte.kamerplanter.core.connection.PayloadRefusal
 import io.github.nolte.kamerplanter.core.connection.PendingDiscovery
 import io.github.nolte.kamerplanter.core.connection.Tenant
 import io.github.nolte.kamerplanter.core.connection.TenantRole
+import io.github.nolte.kamerplanter.core.notifications.FakePublisher
+import io.github.nolte.kamerplanter.core.notifications.FakeSchedule
+import io.github.nolte.kamerplanter.core.notifications.InMemoryRecordStore
+import io.github.nolte.kamerplanter.core.notifications.Memory
+import io.github.nolte.kamerplanter.core.notifications.NotificationControl
+import io.github.nolte.kamerplanter.core.notifications.NotificationRecord
+import io.github.nolte.kamerplanter.core.notifications.NotificationRecords
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -64,7 +71,15 @@ class SettingsViewModelTest {
         client: ConnectionClient = CannedConnectionClient(),
         store: ConnectionStore = FakeConnectionStore(),
         credentials: CredentialStore = InMemoryCredentialStore(),
-    ) = SettingsViewModel(client, store, credentials, discoveries)
+    ) = SettingsViewModel(
+        client,
+        store,
+        credentials,
+        discoveries,
+        NotificationControl(NotificationRecords(notifications), store, FakeSchedule(), FakePublisher()),
+    )
+
+    private val notifications = InMemoryRecordStore()
 
     @Test
     fun `starts connected when a connection is already persisted`() = runTest(dispatcher) {
@@ -390,12 +405,27 @@ class SettingsViewModelTest {
     fun `disconnect clears persistence and returns to disconnected`() = runTest(dispatcher) {
         val store = FakeConnectionStore(initial = connection)
         val viewModel = viewModel(store = store)
+        notifications.updateData { NotificationRecord(isOn = true, memory = Memory("home")) }
 
         viewModel.disconnect()
         advanceUntilIdle()
 
         assertEquals(ConnectionState.Disconnected, viewModel.state.value)
         assertTrue(store.cleared)
+        assertNull("notifications know nothing about the instance any more", notifications.data.value.memory)
+    }
+
+    /** Notifications stopped by a refused credential start again, whichever instance it is. */
+    @Test
+    fun `connecting lifts a refusal that stopped the notifications`() = runTest(dispatcher) {
+        notifications.updateData { NotificationRecord(isOn = true, isRefused = true) }
+        val viewModel = viewModel()
+
+        viewModel.startConnecting(ConnectionMethod.QR_PAIRING)
+        viewModel.onQrDetected(validQr)
+        advanceUntilIdle()
+
+        assertTrue(notifications.data.value.isActive)
     }
 
     @Test

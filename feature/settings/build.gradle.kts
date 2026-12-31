@@ -16,6 +16,23 @@ android {
     defaultConfig {
         minSdk = 26
         consumerProguardFiles("consumer-rules.pro")
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    testOptions {
+        managedDevices {
+            localDevices {
+                // Same device the app module declares, for the same reason and with the same
+                // caveat: a Pixel 7a *profile*, not the physical Pixel 7a, so nothing measured
+                // here is device verification. Repeated per module because the managed-device
+                // block is per-project; keep the two in step.
+                create("pixel7aApi36") {
+                    device = "Pixel 7a"
+                    apiLevel = 36
+                    systemImageSource = "aosp-atd"
+                }
+            }
+        }
     }
 
     compileOptions {
@@ -39,6 +56,9 @@ dependencies {
     // For the ConnectionClient binding only — this module talks to the instance through
     // that seam and touches no networking type itself (ADR 0001, R-GEN-5).
     implementation(project(":core:network"))
+
+    // The notification switch, and what keeps it from working.
+    implementation(project(":core:notifications"))
 
     // The device camera and its runtime permission, shared with pest detection. ML Kit stays
     // here: barcode decoding is this feature's concern, holding a camera is not.
@@ -64,6 +84,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 
     implementation(libs.androidx.core.ktx)
+    // The notification permission is asked for from here.
+    implementation(libs.androidx.activity.compose)
     implementation(libs.compose.material3)
     implementation(libs.compose.ui)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -78,4 +100,11 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(testFixtures(project(":core:connection")))
+    testImplementation(testFixtures(project(":core:notifications")))
+
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

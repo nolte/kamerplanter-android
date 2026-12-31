@@ -15,6 +15,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
+import io.github.nolte.kamerplanter.core.notifications.R as CareText
 
 /**
  * What issue #9 asks the *screen* to get right, rendered rather than reasoned about.
@@ -164,7 +165,7 @@ class PlantListStatesTest {
             ),
         )
 
-        val spokenTask = resources.getString(R.string.plants_care_watering)
+        val spokenTask = resources.getString(CareText.string.care_watering)
         composeRule.onNodeWithContentDescription(spokenTask, substring = true).assertIsDisplayed()
     }
 

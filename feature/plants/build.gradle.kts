@@ -68,6 +68,9 @@ dependencies {
     // surface and have to travel with the dependency.
     api(project(":core:network"))
 
+    // The words for a kind of care, the same here as in a notification.
+    implementation(project(":core:notifications"))
+
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons.extended)

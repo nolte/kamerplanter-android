@@ -15,6 +15,7 @@ import io.github.nolte.kamerplanter.core.connection.DiscoveryOutcome
 import io.github.nolte.kamerplanter.core.connection.PendingDiscovery
 import io.github.nolte.kamerplanter.core.connection.Tenant
 import io.github.nolte.kamerplanter.core.connection.sameInstanceAs
+import io.github.nolte.kamerplanter.core.notifications.NotificationControl
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -60,6 +61,7 @@ class SettingsViewModel @Inject constructor(
     private val store: ConnectionStore,
     private val credentials: CredentialStore,
     private val discoveries: PendingDiscovery,
+    private val notifications: NotificationControl,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<ConnectionState>(ConnectionState.Loading)
@@ -323,10 +325,14 @@ class SettingsViewModel @Inject constructor(
                 // credential the erase removes. It stays in this coroutine and nowhere else.
                 val connection = established
                 val credential = runCatchingCancellable { credentials.load() }.getOrNull()
+                // First, while the connection is still there: one that vanishes without this
+                // counts as ended by the instance.
+                runCatchingCancellable { notifications.onDisconnecting() }
                 // Storage failures are still tolerated: the next connect wipes the record
                 // before it writes, so nothing survives it either way.
                 runCatchingCancellable { credentials.clear() }
                 runCatchingCancellable { store.clear() }
+                runCatchingCancellable { notifications.onDisconnected() }
                 established = null
                 pendingCredential = Credential.None
                 pendingRequest = null
@@ -454,6 +460,9 @@ class SettingsViewModel @Inject constructor(
         val connectionStored = runCatchingCancellable { store.save(connection) }
         if (connectionStored.isSuccess) {
             established = connection
+            // Checks stopped by a refused credential start again. A switch that could not be
+            // written costs notifications, not the connection.
+            runCatchingCancellable { notifications.onConnected() }
             _state.value = ConnectionState.Connected(connection)
             return
         }
