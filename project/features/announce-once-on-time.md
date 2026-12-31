@@ -40,13 +40,13 @@ Decomposed from `project/requirements/android-notifications.md` (R6, R13–R18, 
 
 ## Test hooks
 
-- **acceptance-1** — `NotificationPlannerTest` around the due day, with read entries and a moved date — pending
-- **acceptance-2** — `NotificationPlannerTest` with twin entries, a remembered occasion and a reused entry — pending
-- **acceptance-3** — `NotificationPlannerTest`; `NetworkInboxClientTest`: the client has no read route — pending
-- **acceptance-4** — `NotificationPlannerTest` with rising levels, after a swipe and while postponed — pending
-- **acceptance-5** — `NotificationPlannerTest` on the first check — pending
-- **acceptance-6** — `NotificationPlannerTest` with entries read, acted on and gone, and around the frost night — pending
-- **acceptance-7** — `QuietHoursTest` across midnight and time zones; `NotificationPlannerTest`; `CheckNotificationsTest` for the last known hours — pending
+- **acceptance-1** — `NotificationPlannerTest` around the due day, with read entries and a moved date — passing
+- **acceptance-2** — `NotificationPlannerTest` with twin entries, a remembered occasion and a reused entry — passing
+- **acceptance-3** — `NotificationPlannerTest`; `NetworkInboxClientTest`: the client has no read route — passing
+- **acceptance-4** — `NotificationPlannerTest` with rising levels, after a swipe and while postponed — passing
+- **acceptance-5** — `NotificationPlannerTest` on the first check — passing
+- **acceptance-6** — `NotificationPlannerTest` with entries read, acted on and gone, and around the frost night — passing
+- **acceptance-7** — `QuietHoursTest` across midnight and time zones; `NotificationPlannerTest`; `CheckNotificationsTest` for the last known hours — passing
 
 ## Consistency notes
 

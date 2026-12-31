@@ -236,4 +236,9 @@
     <!-- A single message, opened from its notification. -->
     <string name="message_back">Back</string>
     <string name="message_open_plant">Open plant</string>
+
+    <!-- Shown in Today until dismissed or until notifications were switched on once. -->
+    <string name="today_hint_notifications">The app can notify you when care or a task is due or frost is expected.</string>
+    <string name="today_hint_open_settings">Set up</string>
+    <string name="today_hint_dismiss">No thanks</string>
 </resources>

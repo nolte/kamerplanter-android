@@ -4,18 +4,23 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -23,8 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.nolte.kamerplanter.core.network.DueCare
 import io.github.nolte.kamerplanter.feature.plants.CareBadge
@@ -47,14 +51,20 @@ fun TodayScreen(
     // Every time the tab comes into view, not once: the destination's lifecycle resumes when
     // the tab is selected and again when the app returns to the foreground on it, and both
     // are moments at which what was due may no longer be.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onShown() }
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onShown()
+        onPauseOrDispose { viewModel.onHidden() }
+    }
+    val isHintDue by viewModel.isHintDue.collectAsStateWithLifecycle()
     TodayContent(
         state = state,
+        isHintDue = isHintDue,
         actions = TodayActions(
             onRetry = viewModel::retry,
             onRefresh = viewModel::refresh,
             onOpenSettings = onOpenSettings,
             onOpenPlant = onOpenPlant,
+            onDismissHint = viewModel::dismissHint,
         ),
         modifier = modifier,
     )
@@ -66,12 +76,55 @@ data class TodayActions(
     val onRefresh: () -> Unit,
     val onOpenSettings: () -> Unit,
     val onOpenPlant: (plantKey: String) -> Unit,
+    val onDismissHint: () -> Unit,
 )
 
 @Composable
 internal fun TodayContent(
     state: TodayState,
     actions: TodayActions,
+    modifier: Modifier = Modifier,
+    isHintDue: Boolean = false,
+) {
+    // Only once an instance answered. Before that there is nothing to be notified about, and a
+    // failure has something more important to say. Part of the list, so that it scrolls away
+    // where the window is low or the font large.
+    val hint: LazyListScope.() -> Unit = {
+        if (isHintDue) {
+            item(key = "hint", contentType = "hint") {
+                NotificationHint(onOpenSettings = actions.onOpenSettings, onDismiss = actions.onDismissHint)
+            }
+        }
+    }
+    TodayBody(state, actions, hint, modifier)
+}
+
+@Composable
+private fun NotificationHint(onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Column(modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 4.dp)) {
+            Text(
+                text = stringResource(R.string.today_hint_notifications),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(end = 8.dp),
+            )
+            FlowRow(modifier = Modifier.align(Alignment.End)) {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.today_hint_dismiss)) }
+                TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.today_hint_open_settings)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TodayBody(
+    state: TodayState,
+    actions: TodayActions,
+    hint: LazyListScope.() -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -103,9 +156,10 @@ internal fun TodayContent(
                 )
             }
             is TodayState.NothingDue -> Refreshable(state.refreshing, actions.onRefresh) {
-                // A lazy list of one, because pull-to-refresh needs something scrollable
+                // A lazy list, because pull-to-refresh needs something scrollable
                 // under the finger and the message still has to sit in the middle.
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    hint()
                     item {
                         Box(modifier = Modifier.fillParentMaxSize()) {
                             CenteredMessage(
@@ -117,7 +171,7 @@ internal fun TodayContent(
                 }
             }
             is TodayState.Content -> Refreshable(state.refreshing, actions.onRefresh) {
-                DueCareList(state.sections, actions.onOpenPlant)
+                DueCareList(state.sections, hint, actions.onOpenPlant)
             }
         }
     }
@@ -134,8 +188,13 @@ private fun Refreshable(refreshing: Boolean, onRefresh: () -> Unit, content: @Co
 }
 
 @Composable
-private fun DueCareList(sections: List<TodaySection>, onOpenPlant: (String) -> Unit) {
+private fun DueCareList(
+    sections: List<TodaySection>,
+    hint: LazyListScope.() -> Unit,
+    onOpenPlant: (String) -> Unit,
+) {
     LazyColumn(modifier = Modifier.fillMaxSize()) {
+        hint()
         sections.forEach { section ->
             item(key = section.urgency.name, contentType = "header") {
                 SectionHeader(section.urgency)

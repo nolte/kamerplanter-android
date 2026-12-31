@@ -8,6 +8,12 @@ import io.github.nolte.kamerplanter.core.network.CareOverviewClient
 import io.github.nolte.kamerplanter.core.network.CareOverviewOutcome
 import io.github.nolte.kamerplanter.core.network.DueCare
 import io.github.nolte.kamerplanter.core.network.PlantDataChanges
+import io.github.nolte.kamerplanter.core.notifications.CareInView
+import io.github.nolte.kamerplanter.core.notifications.FakePublisher
+import io.github.nolte.kamerplanter.core.notifications.FakeSchedule
+import io.github.nolte.kamerplanter.core.notifications.InMemoryRecordStore
+import io.github.nolte.kamerplanter.core.notifications.NotificationControl
+import io.github.nolte.kamerplanter.core.notifications.NotificationRecords
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -18,6 +24,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -36,7 +44,78 @@ class TodayViewModelTest {
         client: CareOverviewClient = StubCareClient(CareOverviewOutcome.Loaded(listOf(LATE))),
         store: ConnectionStore = FakeConnectionStore(CONNECTED),
         changes: PlantDataChanges = PlantDataChanges(),
-    ) = TodayViewModel(care = client, connections = store, changes = changes)
+    ) = TodayViewModel(
+        care = client,
+        connections = store,
+        changes = changes,
+        notifications = notifications,
+        careInView = careInView,
+    )
+
+    private val records = InMemoryRecordStore()
+    private val careInView = CareInView()
+    private val notifications =
+        NotificationControl(
+            NotificationRecords(records),
+            FakeConnectionStore(),
+            FakeSchedule(),
+            FakePublisher(),
+        )
+
+    // --- notifications ----------------------------------------------------------------
+
+    @Test
+    fun `the hint stays until it is dismissed`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        assertTrue(viewModel.isHintDue.value)
+
+        viewModel.dismissHint()
+        notifications.onDisconnecting()
+
+        assertFalse(viewModel.isHintDue.value)
+        assertFalse(viewModel().isHintDue.value)
+    }
+
+    @Test
+    fun `the hint does not return once notifications were on, not even after switching off`() = runTest(dispatcher) {
+        notifications.switch(on = true)
+        notifications.switch(on = false)
+        notifications.onDisconnecting()
+
+        assertFalse(viewModel().isHintDue.value)
+    }
+
+    /** Switched on by a build that did not know the hint yet. */
+    @Test
+    fun `the hint never tells a user of notifications about them`() = runTest(dispatcher) {
+        records.updateData { it.copy(isOn = true) }
+        assertFalse(viewModel().isHintDue.value)
+
+        notifications.switch(on = false)
+        assertFalse(viewModel().isHintDue.value)
+    }
+
+    @Test
+    fun `care a check found loads the list again`() = runTest(dispatcher) {
+        val client = StubCareClient(CareOverviewOutcome.Loaded(listOf(LATE)))
+        viewModel(client)
+        val before = client.loads
+
+        careInView.refresh()
+
+        assertEquals(before + 1, client.loads)
+    }
+
+    @Test
+    fun `a check can tell whether the view is on the screen`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+
+        viewModel.onShown()
+        assertTrue(careInView.isShown)
+
+        viewModel.onHidden()
+        assertFalse(careInView.isShown)
+    }
 
     // --- grouping -------------------------------------------------------------------
 

@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -38,10 +39,18 @@ class NotificationControl @Inject constructor(
             )
         }
 
+    /** Whether "Today" should still point out that notifications exist (R5). */
+    val isHintDue: Flow<Boolean> = records.record.map { !it.isHintDone && !it.isOn }.distinctUntilChanged()
+
+    suspend fun dismissHint() = records.update { it.copy(isHintDone = true) }
+
     /** The user moved the switch. Either way nothing before this moment counts any more (R6). */
     suspend fun switch(on: Boolean) {
         val connected = connections.connection.first()?.instance
-        records.update { if (it.isOn == on) it else it.forgotten().copy(isOn = on, instance = connected) }
+        records.update {
+            // Moved either way, the user has found the switch.
+            if (it.isOn == on) it else it.forgotten().copy(isOn = on, instance = connected, isHintDone = true)
+        }
     }
 
     /**

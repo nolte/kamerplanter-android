@@ -68,8 +68,8 @@ dependencies {
     // surface and have to travel with the dependency.
     api(project(":core:network"))
 
-    // The words for a kind of care, the same here as in a notification, and the message a
-    // notification opens.
+    // The words for a kind of care, the same here as in a notification, the message a
+    // notification opens, and the hint that there are any.
     implementation(project(":core:notifications"))
 
     implementation(platform(libs.compose.bom))
@@ -105,4 +105,5 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     // The in-memory CredentialStore, so the ViewModel's image client can be built off-device.
     testImplementation(testFixtures(project(":core:connection")))
+    testImplementation(testFixtures(project(":core:notifications")))
 }

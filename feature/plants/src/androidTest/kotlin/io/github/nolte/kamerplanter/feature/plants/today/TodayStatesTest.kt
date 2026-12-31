@@ -46,7 +46,27 @@ class TodayStatesTest {
         onRefresh = {},
         onOpenSettings = { settingsOpened++ },
         onOpenPlant = { opened += it },
+        onDismissHint = { hintsDismissed++ },
     )
+    private var hintsDismissed = 0
+
+    /** Beside a list and beside "nothing due", but not beside a failure or a missing connection. */
+    @Test
+    fun theNotificationHintAppearsWithAnAnswerAndLeadsToTheSettings() {
+        var state by mutableStateOf<TodayState>(TodayState.NotConnected)
+        composeRule.setContent { TodayContent(state = state, actions = actions, isHintDue = true) }
+        composeRule.onNodeWithText(text(R.string.today_hint_notifications)).assertDoesNotExist()
+
+        state = TodayState.NothingDue()
+        composeRule.onNodeWithText(text(R.string.today_hint_notifications)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.today_hint_open_settings)).performClick()
+        assertEquals(1, settingsOpened)
+
+        state = TodayState.Content(listOf(TodaySection(Urgency.OVERDUE, listOf(due("p1", "Late")))))
+        composeRule.onNodeWithText("Late", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.today_hint_dismiss)).performClick()
+        assertEquals(1, hintsDismissed)
+    }
 
     private fun due(
         plantKey: String,

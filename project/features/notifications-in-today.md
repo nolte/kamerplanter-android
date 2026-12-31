@@ -36,10 +36,10 @@ Decomposed from `project/requirements/android-notifications.md` (R5, R31).
 
 ## Test hooks
 
-- **acceptance-1** — `TodayViewModelTest`; `TodayStatesTest` on the rendered hint — pending
-- **acceptance-2** — `TodayViewModelTest` after a dismissal and after switching on and off — pending
-- **acceptance-3** — `CheckNotificationsTest` with the view visible, and a second check with it gone — pending
-- **acceptance-4** — `CheckNotificationsTest` with the view visible and a frost entry — pending
+- **acceptance-1** — `TodayViewModelTest`; `TodayStatesTest` on the rendered hint — passing; emulator run on 2026-12-31
+- **acceptance-2** — `TodayViewModelTest` after a dismissal and after switching on and off — passing
+- **acceptance-3** — `CheckNotificationsTest` with the view visible, and a second check with it gone — passing; emulator run on 2026-12-31
+- **acceptance-4** — `CheckNotificationsTest` with the view visible and a frost entry — passing; tasks seen on an emulator on 2026-12-31
 
 ## Consistency notes
 

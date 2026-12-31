@@ -44,13 +44,13 @@ R34, R35). What the app shows for the messages it finds is F-16.
 
 ## Test hooks
 
-- **acceptance-1** — `NotificationSettingsTest` for the default and the request; `NotificationControlTest` that nothing else asks — pending
-- **acceptance-2** — `NotificationControlTest` for the scheduled work; device run on the Pixel 7a with the process dead (`for bound-service` in the log) and in Doze: late, not lost — pending
-- **acceptance-3** — `CheckNotificationsTest` with an unreachable client, then a reachable one; `NotificationSettingsTest` — pending
-- **acceptance-4** — `CheckNotificationsTest` with an unauthorised client, then a new connection, and with a refusal that clears the connection — pending
-- **acceptance-5** — `NotificationSettingsTest` with the permission refused; device run with the permission revoked and with a blocked channel — pending
-- **acceptance-6** — `CheckNotificationsTest` with an unreachable client and the permission withheld; `NotificationSettingsTest` — pending
-- **acceptance-7** — `NotificationControlTest`: a connection that becomes null, and one that is replaced — pending
+- **acceptance-1** — `NotificationSettingsTest` for the default and the request; `NotificationControlTest` that nothing else asks — passing
+- **acceptance-2** — `NotificationControlTest` for the scheduled work; device run on the Pixel 7a with the process dead (`for bound-service` in the log) and in Doze: late, not lost — unit test passing; dead process seen on an emulator (API 37) on 2026-12-31; Pixel 7a, Doze and a night of hourly checks pending
+- **acceptance-3** — `CheckNotificationsTest` with an unreachable client, then a reachable one; `NotificationSettingsTest` — passing
+- **acceptance-4** — `CheckNotificationsTest` with an unauthorised client, then a new connection, and with a refusal that clears the connection — passing
+- **acceptance-5** — `NotificationSettingsTest` with the permission refused; device run with the permission revoked and with a blocked channel — test passing; denied permission seen on an emulator on 2026-12-31; blocked channel pending
+- **acceptance-6** — `CheckNotificationsTest` with an unreachable client and the permission withheld; `NotificationSettingsTest` — passing; emulator run (API 37, throwaway `v0.6.1` instance) on 2026-12-31
+- **acceptance-7** — `NotificationControlTest`: a connection that becomes null, and one that is replaced — passing; emulator run (API 37, throwaway `v0.6.1` instance) on 2026-12-31
 
 ## Consistency notes
 
