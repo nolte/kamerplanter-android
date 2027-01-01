@@ -1,6 +1,5 @@
 package io.github.nolte.kamerplanter.feature.plants.calendar
 
-import android.view.KeyEvent
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -11,11 +10,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnySibling
-import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -70,6 +71,7 @@ class CalendarScreenTest {
                     onSelect = { calls += "$it" },
                     onOpen = { state = state.copy(opened = it) },
                     onClose = { state = state.copy(opened = null) },
+                    onToggle = { calls += "toggle $it" },
                     onRefresh = { calls += "refresh" },
                     onRetry = { calls += "retry" },
                     onOpenSettings = { calls += "settings" },
@@ -110,6 +112,33 @@ class CalendarScreenTest {
     }
 
     @Test
+    fun aChipForEachCategoryHidesItOrBringsItBack() {
+        show(
+            CalendarContent.Days(
+                rows = mapOf(today to listOf(CalendarRow.Entry(entry("Chore")))),
+                categories = listOf(CategoryChoice("harvest", false), CategoryChoice("moon_phase", true)),
+            ),
+        )
+        composeRule.onNodeWithText("moon_phase").assertIsSelected().performClick()
+        composeRule.onNodeWithText(text(R.string.calendar_category_harvest)).assertIsNotSelected().performClick()
+        assertEquals(listOf("toggle moon_phase", "toggle harvest"), calls)
+    }
+
+    @Test
+    fun whatIsEmptyOnlyBecauseOfTheFilterSaysSo() {
+        val other = today.plusDays(1)
+        val chore = other to listOf<CalendarRow>(CalendarRow.Entry(entry("Chore")))
+        show(CalendarContent.Days(rows = mapOf(chore), filteredDays = setOf(today)))
+        scrollTo(text(R.string.calendar_day_filtered))
+
+        state = state.copy(content = CalendarContent.Days(rows = emptyMap(), filteredDays = setOf(other)))
+        scrollTo(text(R.string.calendar_month_filtered))
+
+        state = state.copy(content = CalendarContent.Days(rows = mapOf(chore), filteredDays = setOf(other)))
+        scrollTo(text(R.string.calendar_day_empty))
+    }
+
+    @Test
     fun oneControlLeadsBackToTodayAndTwoTurnTheMonth() {
         show(days())
         composeRule.onNodeWithText(text(R.string.calendar_today)).performClick()
@@ -129,7 +158,7 @@ class CalendarScreenTest {
         scrollTo("Mint")
 
         // Another day begins folded, also where the row was off the screen while the day changed.
-        composeRule.onNode(hasScrollAction()).performScrollToIndex(0)
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
         composeRule.onNodeWithText("Mint").assertDoesNotExist()
         val tomorrow = today.plusDays(1)
         state = state.copy(
@@ -247,7 +276,9 @@ class CalendarScreenTest {
                     composeRule.onNodeWithText(it).assertDoesNotExist()
                 }
             }
-            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            // Not the Back key: it reaches the sheet only once its window has the focus.
+            composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
+                .performSemanticsAction(SemanticsActions.Dismiss)
             composeRule.waitUntil(5_000) { state.opened == null }
         }
     }
@@ -317,7 +348,7 @@ class CalendarScreenTest {
     }
 
     private fun scrollTo(text: String) {
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(text))
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
         composeRule.onNodeWithText(text).assertIsDisplayed()
     }
 

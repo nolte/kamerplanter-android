@@ -9,6 +9,34 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZoneOffset
 
+/** The month as it is shown with [hidden] filtered out, and what there is to filter. */
+fun List<CalendarEntry>.asDays(
+    month: YearMonth,
+    today: LocalDate,
+    zone: ZoneId,
+    hidden: Set<String>,
+): CalendarContent.Days {
+    val all = onDaysOf(month, today, zone)
+    val shown = onDaysOf(month, today, zone, hidden)
+    val present = all.values.flatten().map { it.category }
+    return CalendarContent.Days(
+        rows = shown,
+        categories = (present + hidden).distinct()
+            .sortedWith(compareBy({ CATEGORY_ORDER.getOrDefault(it, CATEGORY_ORDER.size) }, { it }))
+            .map { CategoryChoice(it, isVisible = it !in hidden) },
+        filteredDays = all.keys - shown.keys,
+    )
+}
+
+/** The chips keep their places from month to month; unknown categories follow by name. */
+private val CATEGORY_ORDER = CATEGORIES.keys.withIndex().associate { it.value to it.index }
+
+private val CalendarRow.category: String
+    get() = when (this) {
+        is CalendarRow.Entry -> entry.category
+        is CalendarRow.Forecasts -> CATEGORY_WATERING_FORECAST
+    }
+
 /**
  * What stands on which day of [month]; a day without anything is missing.
  *

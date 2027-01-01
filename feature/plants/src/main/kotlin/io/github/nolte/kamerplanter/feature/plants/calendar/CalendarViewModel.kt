@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -31,6 +32,7 @@ import javax.inject.Provider
 @HiltViewModel
 class CalendarViewModel @Inject constructor(
     private val calendar: CalendarClient,
+    private val filter: CalendarFilterStore,
     connections: ConnectionStore,
     changes: PlantDataChanges,
     /** Asked anew each time: a clock holds its time zone, and the phone may travel. */
@@ -46,6 +48,9 @@ class CalendarViewModel @Inject constructor(
 
     private var connected = false
 
+    /** What the month on the screen was made of, hidden entries included. */
+    private var entries: List<CalendarEntry> = emptyList()
+
     init {
         viewModelScope.launch {
             connections.connection
@@ -56,6 +61,13 @@ class CalendarViewModel @Inject constructor(
                     connected = connection != null
                     startOver()
                 }
+        }
+        viewModelScope.launch {
+            filter.hidden.collect { hidden ->
+                _state.update {
+                    if (it.content is CalendarContent.Days) it.copy(content = days(it.month, hidden)) else it
+                }
+            }
         }
         // Care was confirmed somewhere: an answer already on its way may be older than that.
         viewModelScope.launch { changes.changes.collect { if (catchUp()) reload() } }
@@ -75,6 +87,11 @@ class CalendarViewModel @Inject constructor(
     fun open(entry: CalendarEntry) = _state.update { it.copy(opened = entry) }
 
     fun close() = _state.update { it.copy(opened = null) }
+
+    /** Hides a category or brings it back. */
+    fun toggle(category: String) {
+        viewModelScope.launch { filter.toggle(category) }
+    }
 
     fun previousMonth() = show(_state.value.month.minusMonths(1))
 
@@ -132,16 +149,19 @@ class CalendarViewModel @Inject constructor(
         loading = viewModelScope.launch {
             val outcome = calendar.loadMonth(month)
             val content = when (outcome) {
-                is CalendarOutcome.Loaded ->
-                    CalendarContent.Days(outcome.entries.onDaysOf(month, today(), clock.get().zone))
+                is CalendarOutcome.Loaded -> {
+                    val hidden = filter.hidden.first()
+                    entries = outcome.entries
+                    days(month, hidden)
+                }
                 CalendarOutcome.Unauthorized -> CalendarContent.Failed(credentialRejected = true)
                 // Also in place of a month that was on the screen: it can no longer be called current.
                 is CalendarOutcome.Unavailable -> CalendarContent.Failed(credentialRejected = false)
             }
             // Details are entries too: as the instance has them now, or not at all (R18).
-            val entries = (outcome as? CalendarOutcome.Loaded)?.entries.orEmpty()
+            val current = (outcome as? CalendarOutcome.Loaded)?.entries.orEmpty()
             _state.update { state ->
-                val opened = state.opened?.let(entries::nowOf)
+                val opened = state.opened?.let(current::nowOf)
                 state.copy(content = content, isRefreshing = false, opened = opened)
             }
         }
@@ -153,6 +173,9 @@ class CalendarViewModel @Inject constructor(
         val selected = place.get<String>(DAY)?.let(LocalDate::parse) ?: today
         return CalendarState(YearMonth.from(selected), selected, today, content)
     }
+
+    private fun days(month: YearMonth, hidden: Set<String>) =
+        entries.asDays(month, today(), clock.get().zone, hidden)
 
     private fun today(): LocalDate = LocalDate.now(clock.get())
 

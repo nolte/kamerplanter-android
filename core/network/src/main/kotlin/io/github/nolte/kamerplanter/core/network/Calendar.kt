@@ -20,6 +20,9 @@ data class CalendarEntry(
     val plantNames: List<String>,
 )
 
+/** What has no category of its own; an entry that names none counts as one. */
+const val CATEGORY_CUSTOM: String = "custom"
+
 /** A growth phase. The only category whose entries have an end. */
 const val CATEGORY_PHASE: String = "phase_transition"
 

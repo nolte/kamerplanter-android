@@ -79,7 +79,7 @@ private fun JsonElement.asCalendarEntry(): CalendarEntry? {
         id = fields.text("id").orEmpty(),
         title = fields.text("title").orEmpty(),
         description = fields.text("description").orEmpty(),
-        category = fields.text("category").orEmpty(),
+        category = fields.text("category") ?: CATEGORY_CUSTOM,
         start = start,
         end = fields.text("end")?.asInstant(),
         isAllDay = fields.text("all_day").toBoolean(),

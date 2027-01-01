@@ -1,13 +1,17 @@
 package io.github.nolte.kamerplanter.feature.plants.calendar
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -19,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -33,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.nolte.kamerplanter.core.network.CalendarEntry
 import io.github.nolte.kamerplanter.feature.plants.CenteredMessage
 import io.github.nolte.kamerplanter.feature.plants.R
+import io.github.nolte.kamerplanter.feature.plants.ToggleChip
 import java.time.LocalDate
 
 /** A month of the garden and what stands on one of its days (R-13). */
@@ -57,6 +63,7 @@ fun CalendarScreen(
             onSelect = viewModel::select,
             onOpen = viewModel::open,
             onClose = viewModel::close,
+            onToggle = viewModel::toggle,
             onRefresh = viewModel::refresh,
             onRetry = viewModel::retry,
             onOpenSettings = onOpenSettings,
@@ -74,6 +81,7 @@ data class CalendarActions(
     val onSelect: (LocalDate) -> Unit,
     val onOpen: (CalendarEntry) -> Unit,
     val onClose: () -> Unit,
+    val onToggle: (category: String) -> Unit,
     val onRefresh: () -> Unit,
     val onRetry: () -> Unit,
     val onOpenSettings: () -> Unit,
@@ -130,9 +138,12 @@ private fun Month(state: CalendarState, actions: CalendarActions) {
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             item(key = "month") { MonthHeader(state, actions) }
             item(key = "grid") { MonthGrid(state, marked = days?.rows.orEmpty(), onSelect = actions.onSelect) }
+            if (days != null && days.categories.isNotEmpty()) {
+                item(key = "filter") { CategoryChips(days.categories, actions.onToggle) }
+            }
             item(key = "divider") { HorizontalDivider(modifier = Modifier.padding(top = 8.dp)) }
             when {
-                days != null -> day(state, days.rows[state.selected].orEmpty(), onOpen = actions.onOpen)
+                days != null -> day(state, days, onOpen = actions.onOpen)
                 state.content is CalendarContent.Failed -> item(key = "failed") { LoadFailed(actions.onRetry) }
                 else -> item(key = "loading") { Loading() }
             }
@@ -140,7 +151,8 @@ private fun Month(state: CalendarState, actions: CalendarActions) {
     }
 }
 
-private fun LazyListScope.day(state: CalendarState, rows: List<CalendarRow>, onOpen: (CalendarEntry) -> Unit) {
+private fun LazyListScope.day(state: CalendarState, days: CalendarContent.Days, onOpen: (CalendarEntry) -> Unit) {
+    val rows = days.rows[state.selected].orEmpty()
     item(key = "day") {
         Text(
             text = state.selected.longLabel(currentLocale()),
@@ -155,7 +167,14 @@ private fun LazyListScope.day(state: CalendarState, rows: List<CalendarRow>, onO
     if (rows.isEmpty()) {
         item(key = "empty") {
             Text(
-                text = stringResource(R.string.calendar_day_empty),
+                text = stringResource(
+                    when {
+                        // Said of the month first: there is no other day to turn to.
+                        days.rows.isEmpty() && days.filteredDays.isNotEmpty() -> R.string.calendar_month_filtered
+                        state.selected in days.filteredDays -> R.string.calendar_day_filtered
+                        else -> R.string.calendar_day_empty
+                    },
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             )
@@ -165,6 +184,23 @@ private fun LazyListScope.day(state: CalendarState, rows: List<CalendarRow>, onO
     items(rows, contentType = { it::class }) { row ->
         CalendarRowItem(row, day = state.selected, isPast = state.selected < state.today, onOpen = onOpen)
         HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+    }
+}
+
+/** One chip for each category; a tap hides its entries or brings them back. */
+@Composable
+private fun CategoryChips(categories: List<CategoryChoice>, onToggle: (String) -> Unit) {
+    val context = LocalContext.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        categories.forEach { (category, isVisible) ->
+            ToggleChip(categoryLabel(context, category), selected = isVisible, onToggle = { onToggle(category) })
+        }
     }
 }
 

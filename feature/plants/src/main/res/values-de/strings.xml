@@ -239,6 +239,8 @@
     <string name="calendar_not_connected_body">Verbinde die App mit deiner Kamerplanter-Instanz, um hier ihren Kalender zu sehen.</string>
     <string name="calendar_failed_title">Kalender konnte nicht geladen werden</string>
     <string name="calendar_day_empty">Nichts an diesem Tag.</string>
+    <string name="calendar_day_filtered">Der Filter blendet alles an diesem Tag aus.</string>
+    <string name="calendar_month_filtered">Der Filter blendet alles in diesem Monat aus.</string>
     <string name="calendar_expected">voraussichtlich</string>
     <string name="calendar_ended">Endete am %1$s</string>
     <string name="calendar_ends_expected">Endet voraussichtlich am %1$s</string>

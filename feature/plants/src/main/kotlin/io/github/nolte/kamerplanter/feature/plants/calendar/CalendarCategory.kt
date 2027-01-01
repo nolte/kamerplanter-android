@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import io.github.nolte.kamerplanter.core.network.CATEGORY_CUSTOM
 import io.github.nolte.kamerplanter.core.network.CATEGORY_PHASE
 import io.github.nolte.kamerplanter.core.network.CATEGORY_WATERING
 import io.github.nolte.kamerplanter.core.network.CATEGORY_WATERING_FORECAST
@@ -21,8 +22,7 @@ internal data class CalendarCategory(@StringRes val label: Int, val onLight: Col
 
 /** A category in the user's language, or as the instance spells it where this build has no word for it (R14). */
 fun categoryLabel(context: Context, category: String): String =
-    CATEGORIES[category]?.let { context.getString(it.label) }
-        ?: category.ifBlank { context.getString(R.string.calendar_category_custom) }
+    CATEGORIES[category]?.let { context.getString(it.label) } ?: category
 
 /** The colour of a category in the current theme; neutral for one this build does not know. */
 @Composable
@@ -51,5 +51,5 @@ internal val CATEGORIES: Map<String, CalendarCategory> = mapOf(
     CATEGORY_WATERING_FORECAST to
         CalendarCategory(R.string.calendar_category_watering_forecast, Color(0xFF4355B9), Color(0xFFBAC3FF)),
     // Every task without a category of its own, care tasks included.
-    "custom" to CalendarCategory(R.string.calendar_category_custom, Color(0xFF8B3E96), Color(0xFFF6ADFD)),
+    CATEGORY_CUSTOM to CalendarCategory(R.string.calendar_category_custom, Color(0xFF8B3E96), Color(0xFFF6ADFD)),
 )

@@ -28,17 +28,17 @@ Decomposed from `project/requirements/calendar-view.md` (R15–R17, R21).
 
 ## Acceptance criteria
 
-- [ ] **acceptance-1** The view offers one chip for each category present in the shown month and for each hidden one; at first nothing is hidden.
-- [ ] **acceptance-2** Hiding a category removes its entries from the day list and from the day marks; showing it brings both back.
-- [ ] **acceptance-3** The selection survives changing the month, restarting the app and connecting to another instance.
-- [ ] **acceptance-4** A day or month that is empty only because of the filter says so, rather than that there is nothing.
+- [x] **acceptance-1** The view offers one chip for each category present in the shown month and for each hidden one; at first nothing is hidden.
+- [x] **acceptance-2** Hiding a category removes its entries from the day list and from the day marks; showing it brings both back.
+- [x] **acceptance-3** The selection survives changing the month, restarting the app and connecting to another instance.
+- [x] **acceptance-4** A day or month that is empty only because of the filter says so, rather than that there is nothing.
 
 ## Test hooks
 
-- **acceptance-1** — `CalendarViewModelTest` with a hidden category absent from the month, and with an unknown one — pending
-- **acceptance-2** — `CalendarMonthTest`; `CalendarScreenTest` on the chips — pending
-- **acceptance-3** — `CalendarFilterStoreTest`; device run — pending
-- **acceptance-4** — `CalendarScreenTest` — pending
+- **acceptance-1** — `CalendarViewModelTest` with a hidden category absent from the month; `CalendarMonthTest` with an unknown one and for their order; `CalendarScreenTest` on the chips — passing
+- **acceptance-2** — `CalendarViewModelTest` and `CalendarMonthTest` on rows and marked days — passing
+- **acceptance-3** — `CalendarFilterStoreTest` across restarts on a real file; `CalendarViewModelTest` for another month and another instance — passing
+- **acceptance-4** — `CalendarMonthTest` on which days are empty by the filter; `CalendarScreenTest` on the three messages — passing
 
 ## Consistency notes
 
