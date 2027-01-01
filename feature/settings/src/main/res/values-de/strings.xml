@@ -58,4 +58,6 @@
     <string name="settings_notifications_refused">Die Benachrichtigungen sind angehalten: Die Instanz akzeptiert diese Anmeldung nicht mehr. Verbinde dich neu, um sie fortzusetzen.</string>
     <string name="settings_notifications_blocked">Android blockiert Benachrichtigungen dieser App.</string>
     <string name="settings_notifications_open_system">Benachrichtigungseinstellungen öffnen</string>
+    <string name="settings_notifications_data_restricted">Android schränkt die Datennutzung dieser App im Hintergrund ein. Über eine getaktete Verbindung, dazu zählen auch viele VPNs, erreichen die Prüfungen deine Instanz dann nicht.</string>
+    <string name="settings_notifications_open_data_usage">Datennutzung öffnen</string>
 </resources>

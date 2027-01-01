@@ -30,7 +30,7 @@ while it is closed. Because a check that fails in the background is invisible, t
 say when the last one succeeded and, where the user can do something about it, why none does.
 
 Decomposed from `project/requirements/android-notifications.md` (R1, R3, R4, R25–R27, R32,
-R34, R35). What the app shows for the messages it finds is F-16.
+R34 to R36). What the app shows for the messages it finds is F-16.
 
 ## Acceptance criteria
 
@@ -41,6 +41,7 @@ R34, R35). What the app shows for the messages it finds is F-16.
 - [ ] **acceptance-5** While Android blocks the app's notifications, the settings say so beside the switch and lead to the system settings.
 - [ ] **acceptance-6** When a check does not reach the instance and Android withholds the local network permission, the settings name the permission beside the switch, with a way to grant it.
 - [ ] **acceptance-7** Disconnecting the instance, or connecting to another one, removes every notification of the old one; disconnecting also stops the checks.
+- [ ] **acceptance-8** When a check does not reach the instance and Android restricts the app's background data, the settings say so beside the switch and lead to the app's data usage settings.
 
 ## Test hooks
 
@@ -51,6 +52,7 @@ R34, R35). What the app shows for the messages it finds is F-16.
 - **acceptance-5** — `NotificationSettingsTest` with the permission refused; device run with the permission revoked and with a blocked channel — test passing; denied permission seen on an emulator on 2026-12-31; blocked channel pending
 - **acceptance-6** — `CheckNotificationsTest` with an unreachable client and the permission withheld; `NotificationSettingsTest` — passing; emulator run (API 37, throwaway `v0.6.1` instance) on 2026-12-31
 - **acceptance-7** — `NotificationControlTest`: a connection that becomes null, and one that is replaced — passing; emulator run (API 37, throwaway `v0.6.1` instance) on 2026-12-31
+- **acceptance-8** — `NotificationSettingsTest`, also against Android's own setting — passing (emulator, API 36, 2027-01-01)
 
 ## Consistency notes
 

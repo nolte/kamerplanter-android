@@ -31,6 +31,8 @@ Revisited on 2026-12-31 before implementation. The backend announces every task 
 since `7c4e4d55d` (nolte/kamerplanter#3480), which no release contains yet; the affected
 points below name both behaviours. R35 was added: the operator approved it with the
 implementation plan of that day.
+
+Revisited on 2027-01-01 after the run on the operator's Pixel 7a: R36 was added.
 -->
 
 ## Bounded context
@@ -125,6 +127,10 @@ F11 a teach-back on care read early and care seen in "Today".
   permission, the app SHALL NOT treat the instance as merely unreachable (R25): the settings
   SHALL name the missing permission beside the switch, with a way to grant it.
   - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: implementation plan approved 2026-12-31
+- **R36** — WHEN a check does not reach the instance while Android restricts the app's data use
+  in the background, the settings SHALL say so beside the switch and lead to the system
+  setting that lifts it.
+  - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: operator, 2027-01-01, after the device run
 
 ### What is shown
 
@@ -337,6 +343,10 @@ obvious implementation is taken.
   timeout, while the internet stayed reachable. Under R25 the app would stay silent for good.
   It has to look at the permission when a check does not reach the instance; R35 says what it
   then shows.
+- **Restricted background data looks the same.** On the Pixel 7a every check in the background
+  failed while the app's background data was switched off and a VPN was active, although the
+  phone was on Wi-Fi and the open app reached the instance: Android counts such a VPN as
+  metered. With background data allowed, the next check got through. R36 names it.
 - **The vendored schema is behind the backend.** `act` takes a `task_key` there that makes
   "Done" safe to repeat; the vendored schema lacks it, as it lacks `acted_action_id`. The
   app declares the inbox routes by hand, as it does for care, and sends `task_key` regardless:
