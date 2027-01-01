@@ -3,6 +3,7 @@
     <!-- Brand name; deliberately identical in every locale, so exempt from translation. -->
     <string name="app_name" translatable="false">Kamerplanter</string>
     <string name="tab_today">Today</string>
+    <string name="tab_calendar">Calendar</string>
     <string name="tab_capture">Capture</string>
     <string name="tab_plants">Plants</string>
     <string name="tab_settings">Settings</string>

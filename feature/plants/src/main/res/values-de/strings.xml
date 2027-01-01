@@ -230,4 +230,35 @@
     <string name="today_hint_notifications">Die App kann dich benachrichtigen, wenn Pflege oder eine Aufgabe fällig ist oder Frost droht.</string>
     <string name="today_hint_open_settings">Einrichten</string>
     <string name="today_hint_dismiss">Nein danke</string>
+
+    <!-- Calendar: a month of the garden (R-13) -->
+    <string name="calendar_previous_month">Vorheriger Monat</string>
+    <string name="calendar_next_month">Nächster Monat</string>
+    <string name="calendar_today">Heute</string>
+    <string name="calendar_loading">Kalender wird geladen…</string>
+    <string name="calendar_not_connected_body">Verbinde die App mit deiner Kamerplanter-Instanz, um hier ihren Kalender zu sehen.</string>
+    <string name="calendar_failed_title">Kalender konnte nicht geladen werden</string>
+    <string name="calendar_day_empty">Nichts an diesem Tag.</string>
+    <string name="calendar_expected">voraussichtlich</string>
+    <string name="calendar_folded">Zugeklappt</string>
+    <string name="calendar_unfolded">Aufgeklappt</string>
+    <string name="calendar_category_training">Training</string>
+    <string name="calendar_category_pruning">Rückschnitt</string>
+    <string name="calendar_category_transplanting">Umtopfen</string>
+    <string name="calendar_category_feeding">Gießen und Düngen</string>
+    <string name="calendar_category_ipm">Pflanzenschutz</string>
+    <string name="calendar_category_harvest">Ernte</string>
+    <string name="calendar_category_maintenance">Wartung</string>
+    <string name="calendar_category_tank_maintenance">Tankwartung</string>
+    <string name="calendar_category_phase">Wachstumsphase</string>
+    <string name="calendar_category_watering_forecast">Gießprognose</string>
+    <string name="calendar_category_custom">Aufgabe</string>
+    <plurals name="calendar_entries">
+        <item quantity="one">%1$d Eintrag</item>
+        <item quantity="other">%1$d Einträge</item>
+    </plurals>
+    <plurals name="calendar_forecasts">
+        <item quantity="one">%1$d Pflanze braucht voraussichtlich Wasser</item>
+        <item quantity="other">%1$d Pflanzen brauchen voraussichtlich Wasser</item>
+    </plurals>
 </resources>

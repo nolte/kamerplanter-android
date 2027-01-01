@@ -5,6 +5,7 @@ import io.github.nolte.kamerplanter.core.network.CATEGORY_WATERING_FORECAST
 import io.github.nolte.kamerplanter.core.network.CalendarEntry
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -140,6 +141,19 @@ class CalendarMonthTest {
         )
 
         assertEquals(mapOf(january.atDay(20) to listOf("task")), entries.ids(hidden = setOf("harvest")))
+    }
+
+    @Test
+    fun `the weeks begin with the day the region begins with`() {
+        val monday = YearMonth.of(2027, 2).weeks(DayOfWeek.MONDAY)
+        assertEquals(4, monday.size)
+        assertEquals(LocalDate.of(2027, 2, 1), monday.first().first())
+
+        val sunday = YearMonth.of(2027, 2).weeks(DayOfWeek.SUNDAY)
+        assertEquals(listOf(null, LocalDate.of(2027, 2, 1)), sunday.first().take(2))
+        assertEquals(LocalDate.of(2027, 2, 28), sunday.last().first())
+        assertEquals(5, sunday.size)
+        assertEquals(setOf(7), sunday.map { it.size }.toSet())
     }
 
     private fun entry(

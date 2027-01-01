@@ -241,4 +241,35 @@
     <string name="today_hint_notifications">The app can notify you when care or a task is due or frost is expected.</string>
     <string name="today_hint_open_settings">Set up</string>
     <string name="today_hint_dismiss">No thanks</string>
+
+    <!-- Calendar: a month of the garden (R-13) -->
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_today">Today</string>
+    <string name="calendar_loading">Loading the calendar…</string>
+    <string name="calendar_not_connected_body">Connect the app to your kamerplanter instance to see its calendar here.</string>
+    <string name="calendar_failed_title">Could not load the calendar</string>
+    <string name="calendar_day_empty">Nothing on this day.</string>
+    <string name="calendar_expected">expected</string>
+    <string name="calendar_folded">Folded</string>
+    <string name="calendar_unfolded">Unfolded</string>
+    <string name="calendar_category_training">Training</string>
+    <string name="calendar_category_pruning">Pruning</string>
+    <string name="calendar_category_transplanting">Repotting</string>
+    <string name="calendar_category_feeding">Watering and feeding</string>
+    <string name="calendar_category_ipm">Plant protection</string>
+    <string name="calendar_category_harvest">Harvest</string>
+    <string name="calendar_category_maintenance">Maintenance</string>
+    <string name="calendar_category_tank_maintenance">Tank maintenance</string>
+    <string name="calendar_category_phase">Growth phase</string>
+    <string name="calendar_category_watering_forecast">Watering forecast</string>
+    <string name="calendar_category_custom">Task</string>
+    <plurals name="calendar_entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <plurals name="calendar_forecasts">
+        <item quantity="one">%1$d plant likely needs water</item>
+        <item quantity="other">%1$d plants likely need water</item>
+    </plurals>
 </resources>

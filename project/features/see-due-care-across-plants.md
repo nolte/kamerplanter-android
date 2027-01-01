@@ -72,7 +72,7 @@ surfaces already have.
 
 ## Test hooks
 
-- **acceptance-1** — `app/src/androidTest/.../AppLaunchTest.kt` (`theAppLaunchesAndShowsItsFourTabs`): four tabs, "Today" first in the destination order the bar is built from, Capture selected at launch — passing
+- **acceptance-1** — `app/src/androidTest/.../AppLaunchTest.kt` (`theAppLaunchesAndShowsItsFiveTabs`): all tabs, "Today" first in the destination order the bar is built from, Capture selected at launch — passing
 - **acceptance-2** — `NetworkCareOverviewClientTest` (all plants, order kept, no re-sort) and `TodayViewModelTest` (three sections by `urgency`, never by date); `TodayStatesTest` on the rendered section headers — passing
 - **acceptance-3** — `TodayStatesTest`: an entry's rendered name, species, kind of care and due date, and an entry without species and date — passing
 - **acceptance-4** — `TodayStatesTest` (`tappingAnEntryOpensItsPlant`) asserting the navigation callback with the entry's plant key; there are no action controls yet, so the second half of the hook waits for F-14 — passing
