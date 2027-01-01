@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -207,6 +208,42 @@ class CalendarViewModelTest {
         answer.complete(CalendarOutcome.Loaded(emptyList()))
         assertFalse(viewModel.state.value.isRefreshing)
         assertEquals(0, viewModel.days().size)
+    }
+
+    @Test
+    fun `open details follow the instance and go with their month`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        fun entry() = (viewModel.days().values.single().single() as CalendarRow.Entry).entry
+        viewModel.open(entry().copy(title = "As it was"))
+
+        viewModel.onShown()
+        assertEquals(entry(), viewModel.state.value.opened)
+
+        client.answer = { CalendarOutcome.Unavailable("offline") }
+        viewModel.onShown()
+        assertNull(viewModel.state.value.opened)
+
+        client.answer = ::loaded
+        viewModel.retry()
+        viewModel.open(entry())
+        viewModel.nextMonth()
+        assertNull(viewModel.state.value.opened)
+    }
+
+    @Test
+    fun `open details never turn into those of another entry`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        val first = (viewModel.days().values.single().single() as CalendarRow.Entry).entry.copy(id = "")
+        val second = first.copy(title = "Another")
+        client.answer = { CalendarOutcome.Loaded(listOf(first, second)) }
+        viewModel.open(second)
+
+        viewModel.onShown()
+        assertEquals(second, viewModel.state.value.opened)
+
+        client.answer = { CalendarOutcome.Loaded(listOf(first)) }
+        viewModel.onShown()
+        assertNull(viewModel.state.value.opened)
     }
 
     // --- failures ---------------------------------------------------------------------

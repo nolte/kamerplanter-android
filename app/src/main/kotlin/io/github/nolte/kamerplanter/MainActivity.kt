@@ -221,16 +221,7 @@ fun KamerplanterApp(
                     onOpenSettings = { navController.navigateToTab(TopLevelDestination.SETTINGS) },
                 )
             }
-            composable(TopLevelDestination.TODAY.route) {
-                TodayScreen(
-                    onOpenSettings = { navController.navigateToTab(TopLevelDestination.SETTINGS) },
-                    // Pushed onto this tab, so Back from the plant returns to what is due.
-                    onOpenPlant = { navController.navigate("plants/$it") },
-                )
-            }
-            composable(TopLevelDestination.CALENDAR.route) {
-                CalendarScreen(onOpenSettings = { navController.navigateToTab(TopLevelDestination.SETTINGS) })
-            }
+            agendaDestinations(navController)
             composable(
                 route = MESSAGE_ROUTE,
                 arguments = listOf(navArgument(MESSAGE_ARG) { type = NavType.StringType }),
@@ -246,6 +237,24 @@ fun KamerplanterApp(
             plantDestinations(navController)
             composable(TopLevelDestination.SETTINGS.route) { SettingsScreen() }
         }
+    }
+}
+
+/** What there is to do: "Today" and the calendar. A plant opened from either is pushed onto it. */
+private fun NavGraphBuilder.agendaDestinations(navController: NavHostController) {
+    composable(TopLevelDestination.TODAY.route) {
+        TodayScreen(
+            onOpenSettings = { navController.navigateToTab(TopLevelDestination.SETTINGS) },
+            // Pushed onto this tab, so Back from the plant returns to what is due.
+            onOpenPlant = { navController.navigate("plants/$it") },
+        )
+    }
+    composable(TopLevelDestination.CALENDAR.route) {
+        CalendarScreen(
+            onOpenSettings = { navController.navigateToTab(TopLevelDestination.SETTINGS) },
+            // Pushed onto this tab, so Back from the plant returns to the day left here.
+            onOpenPlant = { navController.navigate("plants/$it") },
+        )
     }
 }
 

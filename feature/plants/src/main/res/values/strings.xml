@@ -251,6 +251,10 @@
     <string name="calendar_failed_title">Could not load the calendar</string>
     <string name="calendar_day_empty">Nothing on this day.</string>
     <string name="calendar_expected">expected</string>
+    <string name="calendar_ended">Ended on %1$s</string>
+    <string name="calendar_ends_expected">Expected to end on %1$s</string>
+    <string name="calendar_ends_today">Ends today</string>
+    <string name="calendar_show_details">Show details</string>
     <string name="calendar_folded">Folded</string>
     <string name="calendar_unfolded">Unfolded</string>
     <string name="calendar_category_training">Training</string>

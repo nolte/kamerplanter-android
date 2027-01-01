@@ -1,13 +1,20 @@
 package io.github.nolte.kamerplanter.feature.plants.calendar
 
+import android.view.KeyEvent
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -17,6 +24,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
@@ -25,12 +34,14 @@ import io.github.nolte.kamerplanter.core.network.CATEGORY_WATERING_FORECAST
 import io.github.nolte.kamerplanter.core.network.CalendarEntry
 import io.github.nolte.kamerplanter.feature.plants.R
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.ZoneOffset
 
 /** The calendar as it is rendered: marks, the day list, and what a screen reader hears of a day. */
@@ -57,9 +68,12 @@ class CalendarScreenTest {
                     onNextMonth = { calls += "next" },
                     onToday = { calls += "today" },
                     onSelect = { calls += "$it" },
+                    onOpen = { state = state.copy(opened = it) },
+                    onClose = { state = state.copy(opened = null) },
                     onRefresh = { calls += "refresh" },
                     onRetry = { calls += "retry" },
                     onOpenSettings = { calls += "settings" },
+                    onOpenPlant = { calls += it },
                 ),
             )
         }
@@ -165,6 +179,141 @@ class CalendarScreenTest {
         composeRule.onNodeWithText(text(R.string.plants_failed_retry)).assertDoesNotExist()
         composeRule.onNodeWithText(text(R.string.plants_not_connected_action)).performClick()
         assertEquals(listOf("settings", "settings"), calls)
+    }
+
+    @Test
+    fun anEntryOpensWithItsDescriptionAndTimeAndLeadsToItsPlant() {
+        val at = today.atTime(14, 5).atZone(ZoneId.systemDefault()).toInstant()
+        val watering = entry("Basil: Watering").copy(
+            description = "0.5 l",
+            category = "feeding",
+            start = at,
+            isAllDay = false,
+            plantKey = "p1",
+            plantNames = listOf("Basil"),
+        )
+        show(days(today to listOf(CalendarRow.Entry(watering))))
+        scrollTo("Basil")
+        composeRule.onNodeWithText("Basil").performClick()
+
+        composeRule.onNodeWithText("0.5 l").assertIsDisplayed()
+        inSheet("Basil").assertIsDisplayed()
+        inSheet(text(R.string.calendar_category_feeding)).assertIsDisplayed()
+        composeRule.onNodeWithText("${today.fullLabel(locale)} · ${watering.timeLabel(context)}").assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.message_open_plant)).performClick()
+
+        assertEquals(listOf("p1"), calls)
+        composeRule.onNodeWithText("0.5 l").assertDoesNotExist()
+    }
+
+    @Test
+    fun anEntryOfAWholeDayNamesNoTimeAndWithoutAPlantNoWayToOne() {
+        show(days(today to listOf(CalendarRow.Entry(entry("Check the roots")))))
+        scrollTo("Check the roots")
+        composeRule.onNodeWithText("Check the roots").performClick()
+
+        composeRule.onNodeWithText(today.fullLabel(locale)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.message_open_plant)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aPhaseNamesItsEndAndCallsItExpectedUntilThen() {
+        fun phase(name: String, end: LocalDate?) = entry(name).copy(
+            category = CATEGORY_PHASE,
+            end = end?.atStartOfDay()?.toInstant(ZoneOffset.UTC),
+        )
+        val ahead = today.plusDays(9)
+        val over = today.minusDays(1)
+        val phases = listOf(
+            phase("Endless", null),
+            phase("Running", ahead),
+            phase("Last day", today),
+            phase("Over", over),
+        )
+        show(days(today to phases.map { CalendarRow.Entry(it) }))
+        val expected = context.getString(R.string.calendar_ends_expected, ahead.fullLabel(locale))
+        val ended = context.getString(R.string.calendar_ended, over.fullLabel(locale))
+        val endsToday = text(R.string.calendar_ends_today)
+
+        val lines = mapOf("Endless" to null, "Running" to expected, "Last day" to endsToday, "Over" to ended)
+        lines.forEach { (name, line) ->
+            scrollTo(name)
+            composeRule.onNodeWithText(name).performClick()
+            composeRule.onNodeWithText(today.fullLabel(locale)).assertIsDisplayed()
+            listOf(expected, endsToday, ended).forEach {
+                if (it == line) {
+                    composeRule.onNodeWithText(it).assertIsDisplayed()
+                } else {
+                    composeRule.onNodeWithText(it).assertDoesNotExist()
+                }
+            }
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            composeRule.waitUntil(5_000) { state.opened == null }
+        }
+    }
+
+    @Test
+    fun aPhaseAheadIsExpectedInItsDetailsToo() {
+        val tomorrow = today.plusDays(1)
+        val phase = entry("Flowering").copy(
+            category = CATEGORY_PHASE,
+            start = tomorrow.atStartOfDay().toInstant(ZoneOffset.UTC),
+        )
+        state = state.copy(opened = phase)
+        show(days())
+
+        composeRule.onNodeWithText("${tomorrow.fullLabel(locale)} · ${text(R.string.calendar_expected)}")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun coloursFollowTheThemeAndAnUnknownCategoryStaysNeutral() {
+        val seen = mutableMapOf<String, Color>()
+        composeRule.setContent {
+            mapOf("light" to lightColorScheme(), "dark" to darkColorScheme()).forEach { (name, scheme) ->
+                MaterialTheme(colorScheme = scheme) {
+                    seen["$name known"] = categoryColor("pruning")
+                    seen["$name unknown"] = categoryColor("moon_phase")
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        val pruning = CATEGORIES.getValue("pruning")
+        assertEquals(
+            mapOf(
+                "light known" to pruning.onLight,
+                "light unknown" to lightColorScheme().onSurfaceVariant,
+                "dark known" to pruning.onDark,
+                "dark unknown" to darkColorScheme().onSurfaceVariant,
+            ),
+            seen,
+        )
+    }
+
+    @Test
+    fun pastEntriesAreSubduedAgainstTodays() {
+        val yesterday = today.minusDays(1)
+        val rows = listOf(CalendarRow.Entry(entry("Chore")))
+        show(days(today to rows, yesterday to rows))
+        scrollTo("Chore")
+        val current = colorOf("Chore")
+
+        state = state.copy(selected = yesterday)
+        scrollTo("Chore")
+
+        assertNotEquals(current, colorOf("Chore"))
+    }
+
+    /** The list lies in a window of its own behind the sheet and may say the same. */
+    private fun inSheet(text: String) =
+        composeRule.onNode(hasText(text) and hasAnySibling(hasText(text(R.string.message_open_plant))))
+
+    private fun colorOf(text: String): Color {
+        val results = mutableListOf<TextLayoutResult>()
+        composeRule.onNodeWithText(text, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        return results.single().layoutInput.style.color
     }
 
     private fun scrollTo(text: String) {
