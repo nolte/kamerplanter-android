@@ -5,8 +5,10 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import io.github.nolte.kamerplanter.core.connection.ConnectionClient
+import io.github.nolte.kamerplanter.core.network.CalendarClient
 import io.github.nolte.kamerplanter.core.network.CareOverviewClient
 import io.github.nolte.kamerplanter.core.network.InboxClient
+import io.github.nolte.kamerplanter.core.network.NetworkCalendarClient
 import io.github.nolte.kamerplanter.core.network.NetworkCareOverviewClient
 import io.github.nolte.kamerplanter.core.network.NetworkConnectionClient
 import io.github.nolte.kamerplanter.core.network.NetworkInboxClient
@@ -65,6 +67,11 @@ internal interface ConnectionClientModule {
     @Binds
     @Singleton
     fun bindCareOverviewClient(impl: NetworkCareOverviewClient): CareOverviewClient
+
+    /** Reads a month of the instance's calendar (R-13). */
+    @Binds
+    @Singleton
+    fun bindCalendarClient(impl: NetworkCalendarClient): CalendarClient
 
     /** Reads the notification inbox and answers care from it (R-11). */
     @Binds

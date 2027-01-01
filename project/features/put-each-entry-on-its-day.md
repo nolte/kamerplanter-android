@@ -39,13 +39,13 @@ Decomposed from `project/requirements/calendar-view.md` (R7–R9, R19, R20).
 
 ## Test hooks
 
-- **acceptance-1** — `CalendarMonthTest` in Honolulu, Berlin and Auckland; `NetworkCalendarClientTest` for the window of one day more on each side — pending
-- **acceptance-2** — `CalendarMonthTest` — pending
-- **acceptance-3** — `CalendarMonthTest` with a phase that began before the month, in it, and after today — pending
-- **acceptance-4** — `CalendarMonthTest` around today — pending
+- **acceptance-1** — `CalendarMonthTest` in Honolulu, Berlin and Auckland; `NetworkCalendarClientTest` for the window of one day more on each side — passing
+- **acceptance-2** — `CalendarMonthTest` — passing
+- **acceptance-3** — `CalendarMonthTest` with a phase that began before the month, in it, and after today — passing
+- **acceptance-4** — `CalendarMonthTest` around today — passing
 - **acceptance-5** — `CalendarMonthTest`; `CalendarScreenTest` on the unfolding row — pending
 - **acceptance-6** — `CalendarScreenTest` — pending
-- **acceptance-7** — `NetworkCalendarClientTest` with an entry without a start and with an unreadable one — pending
+- **acceptance-7** — `NetworkCalendarClientTest` with an entry without a start and with an unreadable one — passing
 
 ## Consistency notes
 
