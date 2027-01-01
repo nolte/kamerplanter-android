@@ -16,7 +16,12 @@ Every endpoint claim below was read from the vendored schema
 `core/network/openapi/openapi.json` (`apiVersion 1.0.0`). Behavioural claims about the
 instance (the eleven categories and the five sources the calendar draws on) were read from
 `nolte/kamerplanter@develop` as of 2026-12-28 (`f9a26f537`) and are marked where used.
-Nothing was tried against a running instance.
+Nothing had been tried against a running instance by then.
+
+Revised on 2027-01-01 after reading six date windows from a running instance (read-only) and
+the backend's calendar engine at `develop`. The operator confirmed R9 (reworded), R19, R20
+and R21 that day. R8 was made precise for all-day entries; the assumptions it settled are
+marked below.
 -->
 
 ## Bounded context
@@ -53,10 +58,10 @@ Nothing was tried against a running instance.
 | `functional` | yes | 0.9 | specification | Q1–Q7 answered; teach-back confirmed |
 | `non_functional` | yes | 0.8 | interpretation | teach-back items 7 and 10; the rest follows the project's existing conventions rather than a stated wish |
 | `constraints` | yes | 0.85 | interpretation | vendored schema read; Q5 (placement) |
-| `domain_objects` | yes | 0.85 | interpretation | vendored schema (`CalendarEventSchema`); backend enum read; teach-back items 3, 8, 9, 10 |
+| `domain_objects` | yes | 0.85 | interpretation | vendored schema (`CalendarEventSchema`); backend enum read; teach-back items 3, 8, 10; operator decision 2027-01-01 (R9) |
 | `actors` | yes | 0.85 | interpretation | bounded context reflected in the teach-back, not contested |
 | `acceptance_criteria` | yes | 0.8 | interpretation | each requirement below is observable; no criterion was phrased by the user |
-| `edge_cases` | yes | 0.8 | specification | Q6 (past entries); teach-back items 7–10, put as assumptions and confirmed as a group |
+| `edge_cases` | yes | 0.8 | specification | Q6 (past entries); teach-back items 7–10, put as assumptions and confirmed as a group; item 9 replaced on 2027-01-01 |
 | `scope_boundaries` | yes | 0.9 | specification | Q3 (read-only); out-of-scope list confirmed in teach-back item 11 |
 
 Self-consistency was run on `functional` with two sketches — a forward-running agenda list
@@ -75,9 +80,11 @@ back the view reaches; Q2 and Q6 settled both.
   - _dimension_: `functional` · _status_: `confirmed` · _source_: Q1 = "Vorausplanung als auch Überblick"; Q2 = "A"
 - **R3** — The month grid SHALL mark every day that has at least one visible entry.
   - _dimension_: `functional` · _status_: `confirmed` · _source_: Q2 = "A"
-- **R4** — WHEN the Calendar view is opened, it SHALL show the current month with today
-  selected.
-  - _dimension_: `functional` · _status_: `confirmed` · _source_: Q6 = "C"; teach-back item 6
+- **R4** — WHEN the Calendar view is opened for the first time since the app was started, it
+  SHALL show the current month with today selected. Coming back to it, from a plant or from
+  another tab, SHALL find the month and day left there.
+  - _dimension_: `functional` · _status_: `confirmed` · _source_: Q6 = "C"; teach-back item 6.
+    The second sentence follows the other tabs, which keep their state.
 - **R5** — The user SHALL be able to move month by month in both directions without a
   limit, and SHALL be able to return to today with one control.
   - _dimension_: `functional` · _status_: `confirmed` · _source_: Q6 = "C"
@@ -85,17 +92,24 @@ back the view reaches; Q2 and Q6 settled both.
   `GET /api/v1/t/{tenant_slug}/calendar/events` with a `start`/`end` window that covers at
   least that month.
   - _dimension_: `constraints` · _status_: `confirmed` · _source_: teach-back item 1
-- **R7** — Entries that lie in the past SHALL be shown, visually subdued against today's
+- **R7** — Entries that lie in the past, except watering forecasts (R19), SHALL be shown, visually subdued against today's
   and coming ones.
   - _dimension_: `functional` · _status_: `confirmed` · _source_: Q6 = "C"
 
 ### An entry
 
-- **R8** — An entry SHALL be placed on the day it falls on in the phone's time zone.
-  Within a day, all-day entries SHALL come first and timed entries follow in order of time.
+- **R8** — A timed entry SHALL be placed on the day it falls on in the phone's time zone.
+  An all-day entry SHALL be placed on the UTC date the instance gives it, whatever the
+  phone's time zone: a task is stored at midnight UTC, and converting it would move it to
+  the day before anywhere west of Greenwich. Within a day, all-day entries SHALL come first
+  and timed entries follow in order of time.
   - _dimension_: `domain_objects` · _status_: `confirmed` · _source_: teach-back item 8
-- **R9** — An entry that spans several days SHALL appear on each day of its span.
-  - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: teach-back item 9
+- **R9** — A growth phase SHALL appear on the day it begins and on no other, and its details
+  SHALL name the day it ends. A phase that has not begun yet SHALL be marked as expected.
+  - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: operator decision
+    2027-01-01; replaces teach-back item 9 ("on each day of its span"). Phases are the only
+    entries with an end, and they run for months: shown on every day, they marked all 31
+    days of a month and R3 said nothing.
 - **R10** — WHEN the user taps an entry, the app SHALL show its title, description,
   category and time.
   - _dimension_: `functional` · _status_: `confirmed` · _source_: Q3 = "A"
@@ -112,9 +126,18 @@ back the view reaches; Q2 and Q6 settled both.
   show the entry in a neutral colour under the category's raw name rather than drop it.
   - _dimension_: `edge_cases` · _status_: `confirmed` · _source_: teach-back item 10
 
+- **R19** — A watering forecast for a day before today SHALL NOT be shown and SHALL NOT count
+  towards the day marks of R3. Waterings that took place are shown (R7).
+  - _dimension_: `functional` · _status_: `confirmed` · _source_: operator decision
+    2027-01-01. The instance also computes the forecast for days gone by, whether or not
+    anyone watered.
+- **R20** — WHEN a day has more than one watering forecast, the day list SHALL gather them in
+  one row that names their number and unfolds.
+  - _dimension_: `functional` · _status_: `confirmed` · _source_: operator decision 2027-01-01
+
 ### Filtering
 
-- **R15** — The Calendar view SHALL offer one filter chip per category; all categories
+- **R15** — The Calendar view SHALL offer one filter chip per category (which ones: R21); all categories
   SHALL be visible until the user hides one.
   - _dimension_: `functional` · _status_: `confirmed` · _source_: Q4 = "B"
 - **R16** — WHEN the user hides a category, its entries SHALL disappear from the day list
@@ -123,6 +146,11 @@ back the view reaches; Q2 and Q6 settled both.
 - **R17** — The app SHALL keep the filter selection across restarts of the app until the
   user changes it.
   - _dimension_: `functional` · _status_: `confirmed` · _source_: Q7 = "A"
+
+- **R21** — The chips SHALL be those of the categories present in the shown month, plus those
+  the user has hidden, so that a hidden category can always be brought back. An unknown
+  category (R14) gets a chip like any other.
+  - _dimension_: `functional` · _status_: `confirmed` · _source_: operator decision 2027-01-01
 
 ### When it does not work
 
@@ -133,37 +161,24 @@ back the view reaches; Q2 and Q6 settled both.
 
 ## Surviving assumptions / open risks
 
-- **What the calendar draws on.** That it holds tasks, phase transitions, maintenance,
-  waterings done and a watering forecast is read from the backend's five event sources
-  (`task`, `phase_transition`, `maintenance_log`, `watering`, `watering_forecast`), not
-  observed on a running instance. The bounded context and roadmap item R-13 name them on
-  that footing.
-- **The edge of a month.** `start` and `end` are calendar dates and the instance's window
-  is not in the phone's time zone, while R8 places an entry by the phone's time zone. An
-  entry late on the last day, or one that began before the month and runs into it (R9),
-  can therefore belong to a day the plain month window does not return. R6 says "at least
-  that month" for this reason; how much wider the window has to be, and whether the
-  instance returns entries that merely overlap the window, was not established.
-  - _status_: `assumed`
-- **Which categories actually arrive.** The eleven values (`training`, `pruning`,
-  `transplanting`, `feeding`, `ipm`, `harvest`, `maintenance`, `phase_transition`,
-  `tank_maintenance`, `watering_forecast`, `custom`) come from the backend enum, not from
-  the schema, where `category` is a free string. Which of them a real instance fills, and
-  under which category a watering that already happened is filed, was not observed. R14 is
-  what keeps a surprise visible.
-- **Care reminders on the calendar.** Whether the care reminders of the "Today" tab appear
-  here depends on whether the instance has turned them into tasks; that was not checked.
-  The calendar may therefore show less, or other things, than "Today" for the same day.
-  - _status_: `assumed`
-- **How full a day gets.** The watering forecast can put one entry per plant on many days.
-  Whether a day list then needs grouping or a cap was not asked; the filter of R15 is the
-  only remedy decided here.
-- **Which filter chips to offer.** R15 says one per category. Whether that means all known
-  categories or only those present in the shown month was not asked.
-  - _status_: `assumed`
-- **A hidden category that the app does not know.** R14 shows unknown categories; whether
-  such a category gets a chip of its own was not asked.
-  - _status_: `assumed`
+- **What the instance delivers.** Seen on 2027-01-01 in September, December, January and
+  February: 30 to 43 entries a month, at most six on a day, answered in about 0.1 s. Four of the five
+  sources occurred; tank maintenance did not.
+  - Care tasks arrive as `custom`, and a watering that took place as `feeding`, fertiliser or
+    not. The app's names for the two (R13) have to fit that.
+  - Titles are the instance's and English ("…: Watering", "… — pest_check").
+  - A phase's `status` is no help in telling what is expected: two that began in August were
+    still `projected`. R9 goes by the date instead.
+- **The edge of a month.** Settled. The window is inclusive and in UTC, and a phase that
+  merely overlaps it is returned. One day more on each side covers every time zone.
+- **A task's state is unknown.** The instance returns done, skipped and open tasks alike and
+  does not say which is which. The app cannot show it and must not suggest it.
+- **A task does not lead to its plant.** The instance leaves `plant_key` empty on tasks,
+  although the task itself names its plant (`entity_key`). R11 therefore has no effect on them
+  until the backend fills it.
+- **Care reminders on the calendar.** Settled: only as far as the instance made tasks of them,
+  and on the day they were first due. On that day "Today" listed 19 overdue reminders, while
+  the calendar had two care tasks between December and that day.
 - **No connection and refused credential.** Teach-back item 7 named the failed load only.
   That a missing instance and a refused credential point to Settings, as they do on
   "Today", is carried over from that screen rather than stated.

@@ -327,7 +327,7 @@ growth phase, corrects its details, or removes it. Sits on the surface R-5 deliv
 ```yaml
 id: R-13
 title: See what is coming up in a calendar
-detail: coarse
+detail: fine
 outcomes: [O-3]
 target_sprint: null
 mvp: false
@@ -339,5 +339,5 @@ maintenance, waterings done and forecast — as a month grid with the selected d
 beneath it, filterable by category and read-only. O-3 is the closest existing outcome
 (seeing what needs attention), though it speaks of today's state rather than of planning
 ahead; requirements are confirmed in
-[`requirements/calendar-view.md`](requirements/calendar-view.md) (`U_gate` 0.8), and the
-item is `coarse` only because it is queued last without a sprint.
+[`requirements/calendar-view.md`](requirements/calendar-view.md) (`U_gate` 0.8) and
+decomposed into F-20 to F-23.
