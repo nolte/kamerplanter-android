@@ -69,5 +69,6 @@ not cost the whole answer.
   task or frost warning is then found only in the web interface. Seen on an emulator with an
   update on 2026-12-31. Accepted: the operator decided on 2027-01-01 that they are not shown
   again.
-- A task and a frost warning live only in the notification until R-13. See the deviation in
+- A task lives only in the notification until R-13, and a frost warning beyond it: the calendar
+  holds no frost. See the deviation in
   `project/notification-ledger.md`.
