@@ -53,21 +53,24 @@ class AppLaunchTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     /**
-     * Four tabs, Today first, and the app still opening where it always has.
+     * Five tabs, Today first and Calendar beside it, and the app still opening where it always has.
      *
      * The order and the start are asserted separately because they are separate decisions:
      * putting Today first in the bar must not also make it the first thing shown (requirement
      * R1 of `todays-care`).
      */
     @Test
-    fun theAppLaunchesAndShowsItsFourTabs() {
+    fun theAppLaunchesAndShowsItsFiveTabs() {
         hiltRule.inject()
 
         val context = composeRule.activity
         TopLevelDestination.entries.forEach { destination ->
             composeRule.onNodeWithText(context.getString(destination.labelRes)).assertIsDisplayed()
         }
-        assertEquals(TopLevelDestination.TODAY, TopLevelDestination.entries.first())
+        assertEquals(
+            listOf(TopLevelDestination.TODAY, TopLevelDestination.CALENDAR),
+            TopLevelDestination.entries.take(2),
+        )
         composeRule.onNode(hasText(context.getString(R.string.tab_capture)) and isSelected())
             .assertIsDisplayed()
         composeRule.onNode(hasText(context.getString(R.string.tab_today)) and isNotSelected())

@@ -7,12 +7,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.Yard
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -24,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -46,6 +51,7 @@ import io.github.nolte.kamerplanter.feature.pestdetection.PestDetectionScreen
 import io.github.nolte.kamerplanter.feature.plants.PlantDetailScreen
 import io.github.nolte.kamerplanter.feature.plants.PlantDetailViewModel
 import io.github.nolte.kamerplanter.feature.plants.PlantsScreen
+import io.github.nolte.kamerplanter.feature.plants.calendar.CalendarScreen
 import io.github.nolte.kamerplanter.feature.plants.capture.PlantCaptureScreen
 import io.github.nolte.kamerplanter.feature.plants.message.MessageScreen
 import io.github.nolte.kamerplanter.feature.plants.today.TodayScreen
@@ -153,6 +159,7 @@ enum class TopLevelDestination(
     val icon: ImageVector,
 ) {
     TODAY("today", R.string.tab_today, Icons.Filled.Today),
+    CALENDAR("calendar", R.string.tab_calendar, Icons.Filled.CalendarMonth),
     CAPTURE("capture", R.string.tab_capture, Icons.Filled.PhotoCamera),
     PLANTS("plants", R.string.tab_plants, Icons.Filled.Yard),
     SETTINGS("settings", R.string.tab_settings, Icons.Filled.Settings),
@@ -220,6 +227,9 @@ fun KamerplanterApp(
                     // Pushed onto this tab, so Back from the plant returns to what is due.
                     onOpenPlant = { navController.navigate("plants/$it") },
                 )
+            }
+            composable(TopLevelDestination.CALENDAR.route) {
+                CalendarScreen(onOpenSettings = { navController.navigateToTab(TopLevelDestination.SETTINGS) })
             }
             composable(
                 route = MESSAGE_ROUTE,
@@ -309,6 +319,21 @@ internal fun NavHostController.openMessage(message: Message) {
     navigate(message.route())
 }
 
+/** One line whatever the font size: five tabs leave too little room for "Einstellungen" as it is. */
+@Composable
+private fun TabLabel(text: String) {
+    Text(
+        text = text,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(
+            minFontSize = 5.sp,
+            maxFontSize = LocalTextStyle.current.fontSize,
+            stepSize = 0.5.sp,
+        ),
+    )
+}
+
 @Composable
 private fun KamerplanterNavigationBar(navController: NavHostController) {
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -327,7 +352,7 @@ private fun KamerplanterNavigationBar(navController: NavHostController) {
                     }
                 },
                 icon = { Icon(imageVector = destination.icon, contentDescription = null) },
-                label = { Text(text = stringResource(destination.labelRes)) },
+                label = { TabLabel(stringResource(destination.labelRes)) },
             )
         }
     }

@@ -43,7 +43,7 @@ Decomposed from `project/requirements/calendar-view.md` (R7–R9, R19, R20).
 - **acceptance-2** — `CalendarMonthTest` — passing
 - **acceptance-3** — `CalendarMonthTest` with a phase that began before the month, in it, and after today — passing
 - **acceptance-4** — `CalendarMonthTest` around today — passing
-- **acceptance-5** — `CalendarMonthTest`; `CalendarScreenTest` on the unfolding row — pending
+- **acceptance-5** — `CalendarMonthTest`; `CalendarScreenTest` on the unfolding row — passing
 - **acceptance-6** — `CalendarScreenTest` — pending
 - **acceptance-7** — `NetworkCalendarClientTest` with an entry without a start and with an unreadable one — passing
 

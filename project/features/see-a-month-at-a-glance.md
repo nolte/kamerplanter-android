@@ -38,23 +38,23 @@ kept (R18) carries no criterion: it is something the app does not do.
 
 ## Acceptance criteria
 
-- [ ] **acceptance-1** The bottom bar carries a fifth destination, "Calendar", next to "Today", and the app still opens where it opened before.
-- [ ] **acceptance-2** First opened, the view shows the current month as a grid with today selected, and beneath it the entries of the selected day.
-- [ ] **acceptance-3** The user can go back and forth month by month without a limit.
-- [ ] **acceptance-4** One control returns to today from any month.
-- [ ] **acceptance-5** Every day with at least one visible entry is marked; a selected day without entries says so.
-- [ ] **acceptance-6** A month that cannot be loaded shows a message with a way to try again and no earlier entries.
-- [ ] **acceptance-7** No connected instance and a refused credential point to Settings and offer no retry.
+- [x] **acceptance-1** The bottom bar carries a fifth destination, "Calendar", next to "Today", and the app still opens where it opened before.
+- [x] **acceptance-2** First opened, the view shows the current month as a grid with today selected, and beneath it the entries of the selected day.
+- [x] **acceptance-3** The user can go back and forth month by month without a limit.
+- [x] **acceptance-4** One control returns to today from any month.
+- [x] **acceptance-5** Every day with at least one visible entry is marked; a selected day without entries says so.
+- [x] **acceptance-6** A month that cannot be loaded shows a message with a way to try again and no earlier entries.
+- [x] **acceptance-7** No connected instance and a refused credential point to Settings and offer no retry.
 
 ## Test hooks
 
-- **acceptance-1** — `AppLaunchTest` on the five tabs and the start destination (its four-tab test is renamed, and F-13's hook with it) — pending
-- **acceptance-2** — `CalendarViewModelTest`; `CalendarScreenTest` on the rendered grid — pending
-- **acceptance-3** — `CalendarViewModelTest` across a turn of the year; an answer for a month already left is dropped — pending
-- **acceptance-4** — `CalendarScreenTest` — pending
-- **acceptance-5** — `CalendarMonthTest`; `CalendarScreenTest` on marks and on what a screen reader says for a day — pending
-- **acceptance-6** — `CalendarViewModelTest` with a failing client after a successful one — pending
-- **acceptance-7** — `CalendarViewModelTest` with an unauthorised client and with no connection — pending
+- **acceptance-1** — `AppLaunchTest` (`theAppLaunchesAndShowsItsFiveTabs`): five tabs, "Calendar" right after "Today", Capture selected at launch — passing
+- **acceptance-2** — `CalendarViewModelTest` (opens on today, follows it, keeps a chosen day); `CalendarScreenTest` on the rendered grid and the day list — passing
+- **acceptance-3** — `CalendarViewModelTest` across a turn of the year, and dropping an answer for a month already left — passing
+- **acceptance-4** — `CalendarViewModelTest` from inside and outside the month; `CalendarScreenTest` on the control — passing
+- **acceptance-5** — `CalendarMonthTest`; `CalendarScreenTest` on what a screen reader says for a day and on an empty one — passing
+- **acceptance-6** — `CalendarViewModelTest` with a failing client after a successful one; `CalendarScreenTest` on the message and the retry — passing
+- **acceptance-7** — `CalendarViewModelTest` with an unauthorised client and with no connection; `CalendarScreenTest` on the way to Settings — passing
 
 ## Consistency notes
 
