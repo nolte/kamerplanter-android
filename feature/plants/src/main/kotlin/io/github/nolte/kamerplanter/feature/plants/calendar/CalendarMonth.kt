@@ -29,6 +29,9 @@ fun List<CalendarEntry>.onDaysOf(
 /** The day it stands on: as the instance wrote it for a whole day, the phone's for a time (R8). */
 fun CalendarEntry.day(zone: ZoneId): LocalDate = start.dayIn(if (isAllDay) ZoneOffset.UTC else zone)
 
+/** The day it ends, read the same way; `null` where the instance names no end. */
+fun CalendarEntry.lastDay(zone: ZoneId): LocalDate? = end?.dayIn(if (isAllDay) ZoneOffset.UTC else zone)
+
 private fun List<CalendarEntry>.asRows(isAhead: Boolean): List<CalendarRow> {
     // Stable: entries of a whole day keep the instance's order.
     val sorted = sortedWith(compareBy({ !it.isAllDay }, { if (it.isAllDay) Instant.EPOCH else it.start }))

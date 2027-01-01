@@ -23,6 +23,9 @@ data class CalendarEntry(
 /** A growth phase. The only category whose entries have an end. */
 const val CATEGORY_PHASE: String = "phase_transition"
 
+/** Waterings done, with or without fertiliser. */
+const val CATEGORY_WATERING: String = "feeding"
+
 /** When the instance expects a watering; it also says so for days gone by. */
 const val CATEGORY_WATERING_FORECAST: String = "watering_forecast"
 

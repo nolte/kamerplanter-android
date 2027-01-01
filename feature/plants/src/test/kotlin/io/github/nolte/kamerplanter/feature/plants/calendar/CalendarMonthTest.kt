@@ -4,12 +4,14 @@ import io.github.nolte.kamerplanter.core.network.CATEGORY_PHASE
 import io.github.nolte.kamerplanter.core.network.CATEGORY_WATERING_FORECAST
 import io.github.nolte.kamerplanter.core.network.CalendarEntry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.ZoneOffset
 
 class CalendarMonthTest {
 
@@ -141,6 +143,15 @@ class CalendarMonthTest {
         )
 
         assertEquals(mapOf(january.atDay(20) to listOf("task")), entries.ids(hidden = setOf("harvest")))
+    }
+
+    @Test
+    fun `a phase ends on the day the instance wrote, in every time zone`() {
+        val phase = entry("p", "2027-02-03T00:00:00Z", CATEGORY_PHASE, end = "2027-03-01T00:00:00Z")
+        listOf("Pacific/Honolulu", "Europe/Berlin", "Pacific/Auckland").forEach {
+            assertEquals(it, LocalDate.of(2027, 3, 1), phase.lastDay(ZoneId.of(it)))
+        }
+        assertNull(phase.copy(end = null).lastDay(ZoneOffset.UTC))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package io.github.nolte.kamerplanter.feature.plants.calendar
 
+import io.github.nolte.kamerplanter.core.network.CalendarEntry
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -11,6 +12,8 @@ data class CalendarState(
     val content: CalendarContent = CalendarContent.Loading,
     /** The user asked again, and what is on the screen stays until the answer is there. */
     val isRefreshing: Boolean = false,
+    /** The entry whose details are open. */
+    val opened: CalendarEntry? = null,
 )
 
 sealed interface CalendarContent {

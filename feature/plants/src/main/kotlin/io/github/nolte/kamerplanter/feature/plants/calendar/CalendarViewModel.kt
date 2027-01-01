@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.nolte.kamerplanter.core.connection.Connection
 import io.github.nolte.kamerplanter.core.connection.ConnectionStore
 import io.github.nolte.kamerplanter.core.network.CalendarClient
+import io.github.nolte.kamerplanter.core.network.CalendarEntry
 import io.github.nolte.kamerplanter.core.network.CalendarOutcome
 import io.github.nolte.kamerplanter.core.network.PlantDataChanges
 import kotlinx.coroutines.Job
@@ -71,6 +72,10 @@ class CalendarViewModel @Inject constructor(
         _state.update { it.copy(selected = day) }
     }
 
+    fun open(entry: CalendarEntry) = _state.update { it.copy(opened = entry) }
+
+    fun close() = _state.update { it.copy(opened = null) }
+
     fun previousMonth() = show(_state.value.month.minusMonths(1))
 
     fun nextMonth() = show(_state.value.month.plusMonths(1))
@@ -103,7 +108,7 @@ class CalendarViewModel @Inject constructor(
      * `false` where that is another month, which is then being loaded already.
      */
     private fun catchUp(): Boolean {
-        val now = placed(_state.value.content, _state.value.isRefreshing)
+        val now = with(_state.value) { placed(content).copy(isRefreshing = isRefreshing, opened = opened) }
         val isSameMonth = now.month == _state.value.month
         if (isSameMonth) _state.value = now else startOver()
         return isSameMonth
@@ -125,22 +130,28 @@ class CalendarViewModel @Inject constructor(
         loading?.cancel()
         val month = _state.value.month
         loading = viewModelScope.launch {
-            val content = when (val outcome = calendar.loadMonth(month)) {
+            val outcome = calendar.loadMonth(month)
+            val content = when (outcome) {
                 is CalendarOutcome.Loaded ->
                     CalendarContent.Days(outcome.entries.onDaysOf(month, today(), clock.get().zone))
                 CalendarOutcome.Unauthorized -> CalendarContent.Failed(credentialRejected = true)
                 // Also in place of a month that was on the screen: it can no longer be called current.
                 is CalendarOutcome.Unavailable -> CalendarContent.Failed(credentialRejected = false)
             }
-            _state.update { it.copy(content = content, isRefreshing = false) }
+            // Details are entries too: as the instance has them now, or not at all (R18).
+            val entries = (outcome as? CalendarOutcome.Loaded)?.entries.orEmpty()
+            _state.update { state ->
+                val opened = state.opened?.let(entries::nowOf)
+                state.copy(content = content, isRefreshing = false, opened = opened)
+            }
         }
     }
 
     /** The chosen place, which is today for as long as the user has chosen none. */
-    private fun placed(content: CalendarContent, isRefreshing: Boolean = false): CalendarState {
+    private fun placed(content: CalendarContent): CalendarState {
         val today = today()
         val selected = place.get<String>(DAY)?.let(LocalDate::parse) ?: today
-        return CalendarState(YearMonth.from(selected), selected, today, content, isRefreshing)
+        return CalendarState(YearMonth.from(selected), selected, today, content)
     }
 
     private fun today(): LocalDate = LocalDate.now(clock.get())
@@ -154,6 +165,15 @@ class CalendarViewModel @Inject constructor(
         const val DAY = "day"
     }
 }
+
+/**
+ * What became of [old], or `null` where that cannot be told.
+ *
+ * The instance does not promise that ids are there or unique, and the details of another entry
+ * would be worse than none.
+ */
+private fun List<CalendarEntry>.nowOf(old: CalendarEntry): CalendarEntry? =
+    find { it == old } ?: filter { it.id == old.id && it.id.isNotBlank() }.singleOrNull()
 
 /** What identifies the instance-and-tenant the calendar belongs to. */
 private fun Connection?.addresses(): String? = this?.let { "${it.baseUrl}/${it.tenantSlug}" }

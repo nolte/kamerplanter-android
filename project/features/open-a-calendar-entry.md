@@ -31,23 +31,23 @@ Decomposed from `project/requirements/calendar-view.md` (R9–R14).
 
 ## Acceptance criteria
 
-- [ ] **acceptance-1** Tapping an entry shows its title, description, category and time; an all-day entry shows its day and no time.
-- [ ] **acceptance-2** The details of a growth phase name the day it ends, marked as expected while that day is still to come; where the instance gives no end, none is named.
-- [ ] **acceptance-3** Where the instance names a plant, the details lead to its page; where it names none, no such way is offered.
-- [ ] **acceptance-4** Back from the plant returns to the month and day left there.
-- [ ] **acceptance-5** Each category carries the app's own name, in German and English, and its own colour, legible in both themes.
-- [ ] **acceptance-6** An unknown category appears under its raw name in a neutral colour.
-- [ ] **acceptance-7** Nothing in the view changes data on the instance.
+- [x] **acceptance-1** Tapping an entry shows its title, description, category and time; an all-day entry shows its day and no time.
+- [x] **acceptance-2** The details of a growth phase name the day it ends, marked as expected while that day is still to come; where the instance gives no end, none is named.
+- [x] **acceptance-3** Where the instance names a plant, the details lead to its page; where it names none, no such way is offered.
+- [x] **acceptance-4** Back from the plant returns to the month and day left there.
+- [x] **acceptance-5** Each category carries the app's own name, in German and English, and its own colour, legible in both themes.
+- [x] **acceptance-6** An unknown category appears under its raw name in a neutral colour.
+- [x] **acceptance-7** Nothing in the view changes data on the instance.
 
 ## Test hooks
 
-- **acceptance-1** — `CalendarScreenTest` with a timed and an all-day entry — pending
-- **acceptance-2** — `CalendarScreenTest` with a finished phase, a running one and one without an end — pending
-- **acceptance-3** — `CalendarScreenTest` with and without a plant — pending
-- **acceptance-4** — a navigation test in `app/src/androidTest` — pending
-- **acceptance-5** — `CalendarCategoryTest`; device run in both themes and languages — pending
-- **acceptance-6** — `CalendarCategoryTest` — pending
-- **acceptance-7** — `NetworkCalendarClientTest`: the client has one route, and it reads — pending
+- **acceptance-1** — `CalendarScreenTest` with a timed and an all-day entry — passing
+- **acceptance-2** — `CalendarScreenTest` with a phase without an end, a running one, one on its last day and a finished one; `CalendarMonthTest` for the day it ends in three time zones — passing
+- **acceptance-3** — `CalendarScreenTest` with and without a plant — passing
+- **acceptance-4** — `BackToTheCalendarTest` in `:feature:plants`, the real screen on a back stack of its own; the way the app wires it was walked on an API 37 emulator on 2027-01-01 — passing
+- **acceptance-5** — `CalendarCategoryTest` (names, colours, contrast); `CalendarScreenTest` on the choice by theme; both themes and languages seen on an API 37 emulator — passing
+- **acceptance-6** — `CalendarScreenTest` on the raw name and on the neutral colour — passing
+- **acceptance-7** — `NetworkCalendarClientTest`: the client has one route, and it reads — passing
 
 ## Consistency notes
 

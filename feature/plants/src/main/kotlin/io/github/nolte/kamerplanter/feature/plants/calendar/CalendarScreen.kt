@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.nolte.kamerplanter.core.network.CalendarEntry
 import io.github.nolte.kamerplanter.feature.plants.CenteredMessage
 import io.github.nolte.kamerplanter.feature.plants.R
 import java.time.LocalDate
@@ -38,6 +39,7 @@ import java.time.LocalDate
 @Composable
 fun CalendarScreen(
     onOpenSettings: () -> Unit,
+    onOpenPlant: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CalendarViewModel = hiltViewModel(),
 ) {
@@ -53,9 +55,12 @@ fun CalendarScreen(
             onNextMonth = viewModel::nextMonth,
             onToday = viewModel::showToday,
             onSelect = viewModel::select,
+            onOpen = viewModel::open,
+            onClose = viewModel::close,
             onRefresh = viewModel::refresh,
             onRetry = viewModel::retry,
             onOpenSettings = onOpenSettings,
+            onOpenPlant = onOpenPlant,
         ),
         modifier = modifier,
     )
@@ -67,9 +72,12 @@ data class CalendarActions(
     val onNextMonth: () -> Unit,
     val onToday: () -> Unit,
     val onSelect: (LocalDate) -> Unit,
+    val onOpen: (CalendarEntry) -> Unit,
+    val onClose: () -> Unit,
     val onRefresh: () -> Unit,
     val onRetry: () -> Unit,
     val onOpenSettings: () -> Unit,
+    val onOpenPlant: (String) -> Unit,
 )
 
 @Composable
@@ -102,6 +110,18 @@ internal fun CalendarView(state: CalendarState, actions: CalendarActions, modifi
 @Composable
 private fun Month(state: CalendarState, actions: CalendarActions) {
     val days = state.content as? CalendarContent.Days
+    state.opened?.let { entry ->
+        EntryDetails(
+            entry = entry,
+            today = state.today,
+            onDismiss = actions.onClose,
+            // Gone by the time Back returns here: the user went on from it.
+            onOpenPlant = {
+                actions.onClose()
+                actions.onOpenPlant(it)
+            },
+        )
+    }
     PullToRefreshBox(
         isRefreshing = state.isRefreshing,
         onRefresh = actions.onRefresh,
@@ -112,7 +132,7 @@ private fun Month(state: CalendarState, actions: CalendarActions) {
             item(key = "grid") { MonthGrid(state, marked = days?.rows.orEmpty(), onSelect = actions.onSelect) }
             item(key = "divider") { HorizontalDivider(modifier = Modifier.padding(top = 8.dp)) }
             when {
-                days != null -> day(state, days.rows[state.selected].orEmpty())
+                days != null -> day(state, days.rows[state.selected].orEmpty(), onOpen = actions.onOpen)
                 state.content is CalendarContent.Failed -> item(key = "failed") { LoadFailed(actions.onRetry) }
                 else -> item(key = "loading") { Loading() }
             }
@@ -120,7 +140,7 @@ private fun Month(state: CalendarState, actions: CalendarActions) {
     }
 }
 
-private fun LazyListScope.day(state: CalendarState, rows: List<CalendarRow>) {
+private fun LazyListScope.day(state: CalendarState, rows: List<CalendarRow>, onOpen: (CalendarEntry) -> Unit) {
     item(key = "day") {
         Text(
             text = state.selected.longLabel(currentLocale()),
@@ -143,7 +163,7 @@ private fun LazyListScope.day(state: CalendarState, rows: List<CalendarRow>) {
     }
     // No key: the instance does not promise that its ids are unique, and a duplicate crashes.
     items(rows, contentType = { it::class }) { row ->
-        CalendarRowItem(row, day = state.selected, isPast = state.selected < state.today)
+        CalendarRowItem(row, day = state.selected, isPast = state.selected < state.today, onOpen = onOpen)
         HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
     }
 }

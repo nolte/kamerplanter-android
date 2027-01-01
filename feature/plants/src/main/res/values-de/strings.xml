@@ -240,6 +240,10 @@
     <string name="calendar_failed_title">Kalender konnte nicht geladen werden</string>
     <string name="calendar_day_empty">Nichts an diesem Tag.</string>
     <string name="calendar_expected">voraussichtlich</string>
+    <string name="calendar_ended">Endete am %1$s</string>
+    <string name="calendar_ends_expected">Endet voraussichtlich am %1$s</string>
+    <string name="calendar_ends_today">Endet heute</string>
+    <string name="calendar_show_details">Einzelheiten zeigen</string>
     <string name="calendar_folded">Zugeklappt</string>
     <string name="calendar_unfolded">Aufgeklappt</string>
     <string name="calendar_category_training">Training</string>
