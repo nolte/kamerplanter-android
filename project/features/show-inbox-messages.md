@@ -67,6 +67,7 @@ not cost the whole answer.
 - Android removes an app's notifications when the phone restarts and when the app is updated.
   An occasion is announced once, so they do not return. Care is still listed in "Today"; an open
   task or frost warning is then found only in the web interface. Seen on an emulator with an
-  update on 2026-12-31; no requirement covers it.
+  update on 2026-12-31. Accepted: the operator decided on 2027-01-01 that they are not shown
+  again.
 - A task and a frost warning live only in the notification until R-13. See the deviation in
   `project/notification-ledger.md`.
