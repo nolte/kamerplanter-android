@@ -73,6 +73,13 @@ stabilisation. As with R-9, the item stays `proposed` and its features stay `dra
 sprint; the test hooks in the feature files record what exists.
 -->
 
+<!--
+Recorded operator deviation, 2027-01-01, from the same stabilisation gate, for R-13 only. The
+operator approved building the calendar ahead of stabilisation, on the grounds that it only
+reads and leaves the existing views as they are. As with R-9 and R-11, the item stays
+`proposed` and its features stay `draft` without a sprint.
+-->
+
 ### R-1 — Connect the app to a self-hosted kamerplanter instance
 
 ```yaml
