@@ -155,6 +155,28 @@ class CalendarMonthTest {
     }
 
     @Test
+    fun `the month tells what the filter hides from what is not there`() {
+        val entries = listOf(
+            entry("task", "2027-02-03T00:00:00Z"),
+            entry("moon", "2027-02-03T00:00:00Z", "moon_phase"),
+            entry("harvest", "2027-02-20T00:00:00Z", "harvest"),
+            // Of another month, and a forecast for a day gone by: nothing to filter.
+            entry("pruning", "2027-03-01T00:00:00Z", "pruning"),
+            entry("forecast", "2027-02-01T09:00:00Z", "watering_forecast"),
+        )
+        val month = YearMonth.of(2027, 2)
+
+        val days = entries.asDays(month, LocalDate.of(2027, 2, 10), ZoneOffset.UTC, hidden = setOf("harvest", "ipm"))
+
+        assertEquals(setOf(LocalDate.of(2027, 2, 3)), days.rows.keys)
+        assertEquals(setOf(LocalDate.of(2027, 2, 20)), days.filteredDays)
+        assertEquals(
+            listOf("ipm" to false, "harvest" to false, "custom" to true, "moon_phase" to true),
+            days.categories.map { it.category to it.isVisible },
+        )
+    }
+
+    @Test
     fun `the weeks begin with the day the region begins with`() {
         val monday = YearMonth.of(2027, 2).weeks(DayOfWeek.MONDAY)
         assertEquals(4, monday.size)

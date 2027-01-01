@@ -117,6 +117,16 @@ class NetworkCalendarClientTest {
     }
 
     @Test
+    fun `an entry without a category is filed under the one for everything else`() = runTest {
+        val entries = loaded(
+            """{"id":"a","start":"2027-02-05T00:00:00Z"}""",
+            """{"id":"b","start":"2027-02-05T00:00:00Z","category":" "}""",
+            """{"id":"c","start":"2027-02-05T00:00:00Z","category":"moon_phase"}""",
+        )
+        assertEquals(listOf(CATEGORY_CUSTOM, CATEGORY_CUSTOM, "moon_phase"), entries.map { it.category })
+    }
+
+    @Test
     fun `an entry without a readable start costs only itself`() = runTest {
         val entries = loaded(
             """{"id":"none","start":null}""",

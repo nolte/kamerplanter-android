@@ -1,5 +1,9 @@
 package io.github.nolte.kamerplanter.feature.plants.calendar
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.preferencesOf
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.lifecycle.SavedStateHandle
 import io.github.nolte.kamerplanter.core.connection.Connection
 import io.github.nolte.kamerplanter.core.connection.FakeConnectionStore
@@ -10,6 +14,7 @@ import io.github.nolte.kamerplanter.core.network.PlantDataChanges
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -40,12 +45,14 @@ class CalendarViewModelTest {
     private var today = LocalDate.of(2026, 12, 30)
     private val client = FakeCalendar()
     private val changes = PlantDataChanges()
+    private var filter = CalendarFilterStore(InMemoryPreferences())
 
     private fun viewModel(
         store: FakeConnectionStore = FakeConnectionStore(CONNECTED),
         place: SavedStateHandle = SavedStateHandle(),
     ) = CalendarViewModel(
         calendar = client,
+        filter = filter,
         connections = store,
         changes = changes,
         clock = { Clock.fixed(today.atTime(12, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC) },
@@ -245,6 +252,60 @@ class CalendarViewModelTest {
         viewModel.onShown()
         assertNull(viewModel.state.value.opened)
     }
+
+    // --- filter -----------------------------------------------------------------------
+
+    @Test
+    fun `a hidden category stays hidden in other months and keeps its chip there`() = runTest(dispatcher) {
+        val viewModel = viewModel()
+        assertEquals(listOf(CategoryChoice("custom", isVisible = true)), viewModel.choices())
+
+        viewModel.toggle("custom")
+        assertEquals(0, viewModel.days().size)
+        assertEquals(1, client.asked.size)
+
+        // A month without any task of its own.
+        client.answer = { CalendarOutcome.Loaded(emptyList()) }
+        viewModel.nextMonth()
+        assertEquals(listOf(CategoryChoice("custom", isVisible = false)), viewModel.choices())
+
+        client.answer = ::loaded
+        viewModel.previousMonth()
+        assertEquals(0, viewModel.days().size)
+        viewModel.toggle("custom")
+        assertEquals(1, viewModel.days().size)
+    }
+
+    @Test
+    fun `the filter outlives the view and the instance`() = runTest(dispatcher) {
+        viewModel().toggle("custom")
+
+        val store = FakeConnectionStore(CONNECTED)
+        val viewModel = viewModel(store)
+        assertEquals(0, viewModel.days().size)
+
+        store.save(CONNECTED.copy(baseUrl = "https://other.example"))
+        assertEquals(0, viewModel.days().size)
+    }
+
+    @Test
+    fun `a month waits for the filter rather than show what is hidden`() = runTest(dispatcher) {
+        val stored = CompletableDeferred<Preferences>()
+        filter = CalendarFilterStore(
+            object : DataStore<Preferences> {
+                override val data = flow { emit(stored.await()) }
+                override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences) = error("unused")
+            },
+        )
+        val viewModel = viewModel()
+        assertEquals(1, client.asked.size)
+        assertEquals(CalendarContent.Loading, viewModel.state.value.content)
+
+        stored.complete(preferencesOf(stringSetPreferencesKey("hidden_categories") to setOf("custom")))
+        assertEquals(0, viewModel.days().size)
+    }
+
+    private fun CalendarViewModel.choices() = (state.value.content as CalendarContent.Days).categories
 
     // --- failures ---------------------------------------------------------------------
 

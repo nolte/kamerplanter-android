@@ -25,6 +25,14 @@ sealed interface CalendarContent {
     /** [credentialRejected] separates the one failure a retry cannot fix, as on "Today". */
     data class Failed(val credentialRejected: Boolean) : CalendarContent
 
-    /** What stands on which day of the month; a day without anything is missing. */
-    data class Days(val rows: Map<LocalDate, List<CalendarRow>>) : CalendarContent
+    data class Days(
+        /** What stands on which day of the month; a day without anything to show is missing. */
+        val rows: Map<LocalDate, List<CalendarRow>>,
+        /** The categories to choose from: those of the month, and every hidden one (R21). */
+        val categories: List<CategoryChoice> = emptyList(),
+        /** The days that are empty only because of the filter. */
+        val filteredDays: Set<LocalDate> = emptySet(),
+    ) : CalendarContent
 }
+
+data class CategoryChoice(val category: String, val isVisible: Boolean)

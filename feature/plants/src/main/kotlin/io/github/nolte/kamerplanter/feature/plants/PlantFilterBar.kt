@@ -238,7 +238,7 @@ private fun SelectedMark() {
 }
 
 @Composable
-private fun ToggleChip(label: String, selected: Boolean, onToggle: (Boolean) -> Unit) {
+internal fun ToggleChip(label: String, selected: Boolean, onToggle: (Boolean) -> Unit) {
     FilterChip(
         selected = selected,
         onClick = { onToggle(!selected) },
