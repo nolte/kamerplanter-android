@@ -1,5 +1,6 @@
 package io.github.nolte.kamerplanter.feature.settings
 
+import android.os.ParcelFileDescriptor
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,6 +14,9 @@ import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.nolte.kamerplanter.core.notifications.NotificationStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +36,7 @@ class NotificationSettingsTest {
     private var isConnected by mutableStateOf(true)
     private var isBlocked by mutableStateOf(false)
     private var localNetwork by mutableStateOf<PermissionActions?>(null)
+    private var isDataRestricted by mutableStateOf(false)
 
     private fun show() = composeRule.setContent {
         NotificationSection(
@@ -42,6 +47,7 @@ class NotificationSettingsTest {
                 onSwitch = { calls += "switch $it" },
                 onOpenSystemSettings = { calls += "system settings" },
                 localNetwork = localNetwork,
+                onOpenDataUsage = if (isDataRestricted) ({ calls += "data usage" }) else null,
             ),
         )
     }
@@ -100,6 +106,46 @@ class NotificationSettingsTest {
 
         localNetwork = null
         node(R.string.settings_failed_local_network).assertDoesNotExist()
+    }
+
+    @Test
+    fun restrictedBackgroundDataIsNamedOnlyWhenACheckWentUnanswered() {
+        status = NotificationStatus(true, false, false, null)
+        isDataRestricted = true
+        show()
+        node(R.string.settings_notifications_data_restricted).assertDoesNotExist()
+
+        status = status.copy(isUnreachable = true)
+        node(R.string.settings_notifications_data_restricted).assertIsDisplayed()
+        node(R.string.settings_notifications_open_data_usage).performClick()
+        assertEquals(listOf("data usage"), calls)
+
+        isDataRestricted = false
+        node(R.string.settings_notifications_data_restricted).assertDoesNotExist()
+    }
+
+    /** Against Android itself: what the user sets on the app's data usage page is what is read. */
+    @Test
+    fun theRestrictionIsReadFromAndroid() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val uid = context.applicationInfo.uid
+        fun policy(change: String) {
+            val command = "cmd netpolicy $change restrict-background-blacklist $uid"
+            val output = instrumentation.uiAutomation.executeShellCommand(command)
+            // Read to its end, or the command may still be running.
+            ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+        }
+
+        // Data Saver restricts every app, whatever is set for this one.
+        assumeFalse(context.restrictsBackgroundData())
+        try {
+            policy("add")
+            assertTrue(context.restrictsBackgroundData())
+        } finally {
+            policy("remove")
+        }
+        assertFalse(context.restrictsBackgroundData())
     }
 
     @Test

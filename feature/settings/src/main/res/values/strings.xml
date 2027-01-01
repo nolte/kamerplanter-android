@@ -67,4 +67,6 @@
     <string name="settings_notifications_refused">Notifications have stopped: the instance no longer accepts this sign-in. Connect again to resume them.</string>
     <string name="settings_notifications_blocked">Android blocks notifications from this app.</string>
     <string name="settings_notifications_open_system">Open notification settings</string>
+    <string name="settings_notifications_data_restricted">Android restricts this app\'s data use in the background. On a metered connection, which includes many VPNs, the checks then cannot reach your instance.</string>
+    <string name="settings_notifications_open_data_usage">Open data usage</string>
 </resources>

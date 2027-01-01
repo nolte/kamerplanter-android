@@ -1,8 +1,10 @@
 package io.github.nolte.kamerplanter.feature.settings
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
 import android.os.Build
 import android.provider.Settings
 import android.text.format.DateUtils
@@ -30,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
@@ -69,6 +72,8 @@ internal class NotificationActions(
     val onOpenSystemSettings: () -> Unit,
     /** The way to local network access, or `null` while Android does not withhold it. */
     val localNetwork: PermissionActions?,
+    /** The way to the app's data usage, or `null` while Android does not restrict it. */
+    val onOpenDataUsage: (() -> Unit)?,
 )
 
 /**
@@ -86,8 +91,12 @@ internal fun NotificationSettings(
     val context = LocalContext.current
     val status by viewModel.status.collectAsStateWithLifecycle()
     var isBlocked by remember { mutableStateOf(context.blocksNotifications()) }
-    // The system settings change this without telling the app.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { isBlocked = context.blocksNotifications() }
+    var isDataRestricted by remember { mutableStateOf(context.restrictsBackgroundData()) }
+    // The system settings change both without telling the app.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        isBlocked = context.blocksNotifications()
+        isDataRestricted = context.restrictsBackgroundData()
+    }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         isBlocked = context.blocksNotifications()
     }
@@ -106,6 +115,7 @@ internal fun NotificationSettings(
                 },
                 onOpenSystemSettings = { context.openNotificationSettings() },
                 localNetwork = localNetwork,
+                onOpenDataUsage = if (isDataRestricted) context::openDataUsage else null,
             ),
         )
     }
@@ -187,6 +197,14 @@ private fun NotificationProblems(status: NotificationStatus, isBlocked: Boolean,
             onAction = if (localNetwork.canAsk) localNetwork.onRequest else localNetwork.onOpenSettings,
         )
     }
+    // By the outcome as well: on an unmetered network the restriction does no harm (R36).
+    if (status.isUnreachable && actions.onOpenDataUsage != null) {
+        Problem(
+            text = stringResource(R.string.settings_notifications_data_restricted),
+            actionLabel = stringResource(R.string.settings_notifications_open_data_usage),
+            onAction = actions.onOpenDataUsage,
+        )
+    }
 }
 
 @Composable
@@ -220,3 +238,23 @@ private fun Context.openNotificationSettings() = startActivity(
         .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
 )
+
+/** Whether Android keeps this app off metered networks in the background: for itself or by Data Saver. */
+internal fun Context.restrictsBackgroundData(): Boolean =
+    getSystemService(ConnectivityManager::class.java).restrictBackgroundStatus ==
+        ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
+
+/** The app's own data usage, where both restrictions are lifted. Not every phone has that page. */
+private fun Context.openDataUsage() {
+    val app = "package:$packageName".toUri()
+    try {
+        startActivity(
+            Intent(Settings.ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS, app)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    } catch (_: ActivityNotFoundException) {
+        startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+}

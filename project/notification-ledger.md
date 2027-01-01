@@ -139,6 +139,8 @@ come from [`requirements/android-notifications.md`](requirements/android-notific
   reason beside the switch. Test hook: F-15 acceptance-4.
 - **Android withholds the local network:** gate 1 (silence) as a notification. In-app path: the
   missing permission beside the switch (R35). Test hook: F-15 acceptance-6.
+- **Android restricts the app's background data:** gate 1 (silence) as a notification. In-app path:
+  the reason beside the switch (R36). Test hook: F-15 acceptance-8.
 
 ## Deviations
 
