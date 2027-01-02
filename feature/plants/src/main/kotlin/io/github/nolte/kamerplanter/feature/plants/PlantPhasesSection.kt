@@ -1,19 +1,28 @@
 package io.github.nolte.kamerplanter.feature.plants
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.nolte.kamerplanter.core.network.CurrentPhase
 import io.github.nolte.kamerplanter.core.network.PlantPhase
 import io.github.nolte.kamerplanter.core.network.PlantPhases
@@ -21,7 +30,7 @@ import java.time.LocalDate
 
 /** The phase the plant stands in, what comes of it, and the ones it has been through. */
 @Composable
-internal fun Phases(standing: PlantPhase?, phases: PlantPhases) {
+internal fun Phases(standing: PlantPhase?, phases: PlantPhases, rowActions: PhaseRowActions? = null) {
     val context = LocalContext.current
     val running = phases.running(standing)
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -47,7 +56,16 @@ internal fun Phases(standing: PlantPhase?, phases: PlantPhases) {
             )
             phases.current?.let { current -> Outlook(current) }
         }
-        phases.history.forEach { PastPhase(it) }
+        phases.history.forEach { entry ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PastPhase(entry, Modifier.weight(1f))
+                // What a run took back is a record of the run, which the instance keeps as it is.
+                if (rowActions != null && entry.key != null && !entry.isUndone) {
+                    val isOnly = phases.history.none { it.key != entry.key && !it.isUndone }
+                    PhaseMenu(entry, rowActions, isOnly)
+                }
+            }
+        }
     }
 }
 
@@ -86,7 +104,7 @@ private fun Outlook(current: CurrentPhase) {
 }
 
 @Composable
-private fun PastPhase(phase: PlantPhase) {
+private fun PastPhase(phase: PlantPhase, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Text(
         text = listOfNotNull(
@@ -99,32 +117,37 @@ private fun PastPhase(phase: PlantPhase) {
         ).joinToString(SEPARATOR),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 4.dp),
+        modifier = modifier.padding(top = 4.dp),
     )
 }
 
-/** The dialogue while it is open, and the word about a change that went through. */
 @Composable
-internal fun PhaseChange(viewModel: PhaseChangeViewModel, snackbars: SnackbarHostState) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    if (state.isOpen) {
-        PhaseChangeDialog(
-            state = state,
-            actions = PhaseChangeActions(
-                onSelect = viewModel::select,
-                onReason = viewModel::writeReason,
-                onCorrection = viewModel::setCorrection,
-                onRetry = viewModel::loadTargets,
-                onConfirm = viewModel::confirm,
-                onDismiss = viewModel::dismiss,
-            ),
-        )
-    }
-    val done = stringResource(R.string.plants_phase_change_done)
-    LaunchedEffect(state.isDone) {
-        if (state.isDone) {
-            snackbars.showSnackbar(done)
-            viewModel.acknowledgeDone()
+private fun PhaseMenu(entry: PlantPhase, actions: PhaseRowActions, isOnly: Boolean) {
+    var isOpen by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { isOpen = true }) {
+            Icon(
+                imageVector = Icons.Filled.MoreVert,
+                contentDescription = stringResource(R.string.plants_phase_entry_actions, phaseLabel(entry.name)),
+            )
+        }
+        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.plants_phase_dates_edit)) },
+                onClick = {
+                    isOpen = false
+                    actions.onEdit(entry)
+                },
+            )
+            actions.onDelete?.let { onDelete ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.plants_entry_delete)) },
+                    onClick = {
+                        isOpen = false
+                        onDelete(PhaseHistoryTask.Delete(entry, isOnly))
+                    },
+                )
+            }
         }
     }
 }

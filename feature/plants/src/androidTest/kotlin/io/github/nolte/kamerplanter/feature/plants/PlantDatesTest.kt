@@ -103,7 +103,7 @@ class PlantDatesTest {
                 onBack = {},
                 onDetectPests = {},
                 viewModel = model,
-                phaseChange = phaseChangeModel(),
+                phases = phaseDialogs(),
             )
         }
         composeRule.scrollPageTo("Repotted.")

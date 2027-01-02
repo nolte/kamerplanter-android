@@ -320,6 +320,20 @@
     <string name="plants_phase_open_run">Open run in browser</string>
     <string name="plants_phase_conflict">The plant was changed in the meantime. Please choose again.</string>
     <string name="plants_phase_unanswered">No answer came back, so it is unclear whether the phase was changed. Check the state shown before you try again.</string>
+    <!-- %1$s in the texts about the history is a phase name. -->
+    <string name="plants_phase_entry_actions">Actions for %1$s</string>
+    <string name="plants_phase_dates_edit">Change dates</string>
+    <string name="plants_phase_dates_title">Dates of %1$s</string>
+    <string name="plants_phase_start">Start</string>
+    <string name="plants_phase_end">End</string>
+    <string name="plants_phase_dates_done">Dates changed</string>
+    <string name="plants_phase_delete_title">Delete %1$s from the history?</string>
+    <string name="plants_phase_delete_running">This is the running phase. The plant goes back to the phase before it.</string>
+    <string name="plants_phase_delete_only">This is the only phase in the history. The plant is then in no phase.</string>
+    <string name="plants_phase_delete_past">The entry is removed. The running phase stays as it is.</string>
+    <string name="plants_phase_entry_conflict">The entry was changed in the meantime. Dismiss this and look at the history as it is now.</string>
+    <string name="plants_phase_entry_unanswered">No answer came back, so it is unclear whether the entry was changed. Dismiss this and check the history.</string>
+    <string name="plants_phase_delete_done">Entry deleted</string>
     <!-- The phase names of the instance's catalogue, worded as its web interface words them. -->
     <string name="phase_name_germination">Germination</string>
     <string name="phase_name_seedling">Seedling</string>

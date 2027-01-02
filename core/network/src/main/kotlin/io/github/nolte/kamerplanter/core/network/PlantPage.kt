@@ -67,6 +67,8 @@ data class PlantPhase(
     val reason: String? = null,
     /** A planting run entered this phase and took it back; the plant was never in it. */
     val isUndone: Boolean = false,
+    /** Of the history entry; absent on the phase the plant itself carries. */
+    val key: String? = null,
 )
 
 /** One photo of a plant, in the shape a gallery needs. */

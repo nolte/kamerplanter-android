@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import retrofit2.Response
+import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -39,14 +40,41 @@ class NetworkPlantPhasesClient @Inject constructor(
         targetKey: String,
         reason: String,
         isCorrection: Boolean,
+    ): PhaseChangeOutcome = write {
+        api.transition(tenant, plantKey, TransitionBody(targetKey, reason, isCorrection))
+    }
+
+    override suspend fun updateDates(
+        plantKey: String,
+        entryKey: String,
+        startedAt: Instant?,
+        endedAt: Instant?,
+    ): PhaseChangeOutcome = write(goneIsConflict = true) {
+        api.updateDates(tenant, plantKey, entryKey, PhaseDatesBody(startedAt?.toString(), endedAt?.toString()))
+    }
+
+    override suspend fun deleteEntry(plantKey: String, entryKey: String): PhaseChangeOutcome =
+        write(goneIsConflict = true) { api.deleteEntry(tenant, plantKey, entryKey) }
+
+    /** [goneIsConflict] for an entry of the history: one that is not there any more was removed elsewhere. */
+    private suspend fun write(
+        goneIsConflict: Boolean = false,
+        request: suspend Target.() -> Response<*>,
     ): PhaseChangeOutcome {
         val target = target() ?: return PhaseChangeOutcome.Failed(NOT_CONNECTED)
         return runCatchingCancellable {
-            target.api
-                .transition(target.tenant, plantKey, TransitionBody(targetKey, reason, isCorrection))
-                .requireSuccess()
+            target.request().requireSuccess()
             PhaseChangeOutcome.Done
-        }.getOrElse { it.asOutcome(target.baseUrl) }
+        }.getOrElse { failure ->
+            failure.asOutcome(target.baseUrl).let {
+                val isGone = (failure as? HttpFailure)?.status == HTTP_NOT_FOUND
+                if (goneIsConflict && isGone && it is PhaseChangeOutcome.Failed) {
+                    PhaseChangeOutcome.Conflict(it.reason)
+                } else {
+                    it
+                }
+            }
+        }
     }
 
     /**

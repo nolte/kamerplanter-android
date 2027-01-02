@@ -221,6 +221,7 @@ class NetworkPlantPageClientTest {
         val phases = (client().phases("p1") as SectionOutcome.Loaded).value.history
 
         assertEquals(listOf("vegetative", "seedling"), phases.map { it.name })
+        assertEquals("without its key an entry offers no actions", listOf("h2", "h1"), phases.map { it.key })
         assertNull(phases.first().endedAt)
     }
 

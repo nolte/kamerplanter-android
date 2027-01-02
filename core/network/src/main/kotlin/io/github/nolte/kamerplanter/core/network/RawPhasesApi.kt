@@ -7,8 +7,10 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -24,6 +26,13 @@ internal data class TransitionBody(
     @SerialName("target_phase_key") val targetPhaseKey: String,
     val reason: String,
     val force: Boolean,
+)
+
+/** A date that is `null` is left out of the request, and left alone by the instance. */
+@Serializable
+internal data class PhaseDatesBody(
+    @SerialName("entered_at") val enteredAt: String? = null,
+    @SerialName("exited_at") val exitedAt: String? = null,
 )
 
 /**
@@ -59,6 +68,21 @@ internal interface RawPhasesApi {
         @Path("plant_key") plantKey: String,
         @Body body: TransitionBody,
     ): Response<JsonElement>
+
+    @PATCH("api/v1/plant-instances/{plant_key}/phases/history/{history_key}")
+    suspend fun updateDates(
+        @Header("X-Active-Tenant") tenantSlug: String,
+        @Path("plant_key") plantKey: String,
+        @Path("history_key") entryKey: String,
+        @Body body: PhaseDatesBody,
+    ): Response<JsonElement>
+
+    @DELETE("api/v1/plant-instances/{plant_key}/phases/history/{history_key}")
+    suspend fun deleteEntry(
+        @Header("X-Active-Tenant") tenantSlug: String,
+        @Path("plant_key") plantKey: String,
+        @Path("history_key") entryKey: String,
+    ): Response<Unit>
 
     /** The plant, for its species and the phase it stands in right now. */
     @GET("api/v1/t/{tenant_slug}/plant-instances/{key}")

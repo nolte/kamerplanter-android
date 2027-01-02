@@ -115,7 +115,7 @@ fun PlantDetailScreen(
     onDetectPests: (plantKey: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PlantDetailViewModel = hiltViewModel(),
-    phaseChange: PhaseChangeViewModel = hiltViewModel(),
+    phases: PhaseDialogs = PhaseDialogs(hiltViewModel(), hiltViewModel()),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -164,13 +164,13 @@ fun PlantDetailScreen(
                         editingKey = entry?.key
                         noteOpen = true
                     },
-                    onChangePhase = phaseChange::open,
+                    phases = phases,
                 ),
             )
         }
     }
 
-    PhaseChange(phaseChange, snackbars)
+    phases.Show(snackbars)
 
     if (noteOpen) {
         NoteComposer(
@@ -256,7 +256,8 @@ private fun BoxScope.PlantDetailPage(
                 onDetectPests = { onDetectPests(plant.key) },
                 onRetrySection = viewModel::reload,
                 onLoadOlderDiary = viewModel::loadOlderDiary,
-                onChangePhase = dialogs.onChangePhase,
+                onChangePhase = dialogs.phases.change::open,
+                phaseRow = dialogs.phases.rowActions(state),
                 diaryRow = DiaryRowActions(
                     onEdit = dialogs.onCompose,
                     onDelete = { viewModel.deleteEntry(it.key) },
@@ -436,7 +437,7 @@ private fun LazyListScope.recordSections(
             title = stringResource(R.string.plants_section_phase),
             state = state.phases,
             onRetry = { actions.onRetrySection(PlantSection.PHASES) },
-        ) { Phases(standing = plant.phase, phases = it) }
+        ) { Phases(standing = plant.phase, phases = it, rowActions = actions.phaseRow) }
         // Beside the section rather than in it: a history that could not be read is no reason
         // to withhold the change.
         if (state.canChangePhase) {
@@ -1622,11 +1623,11 @@ private const val ISO_DATE_LENGTH = 10
 private class PageDialogs(
     /** The diary editor — empty for a new entry, on the entry it is handed. */
     val onCompose: (DiaryEntry?) -> Unit,
-    val onChangePhase: () -> Unit,
+    val phases: PhaseDialogs,
 )
 
 /** The page's callbacks, bundled — see [PlantListActions] for why. */
-data class PlantDetailActions(
+internal data class PlantDetailActions(
     val onWater: () -> Unit,
     val onConfirmCare: (kind: String) -> Unit,
     val onAddNote: () -> Unit,
@@ -1636,6 +1637,8 @@ data class PlantDetailActions(
     /** Appends the next page of older entries. */
     val onLoadOlderDiary: () -> Unit,
     val onChangePhase: () -> Unit,
+    /** `null` where this reader may not touch the phase history. */
+    val phaseRow: PhaseRowActions?,
     /** What each entry's own menu offers. */
     val diaryRow: DiaryRowActions,
 )
