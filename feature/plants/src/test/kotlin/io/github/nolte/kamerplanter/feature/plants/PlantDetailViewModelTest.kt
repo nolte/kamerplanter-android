@@ -31,12 +31,15 @@ import io.github.nolte.kamerplanter.core.network.PlantDataChanges
 import io.github.nolte.kamerplanter.core.network.PlantDetail
 import io.github.nolte.kamerplanter.core.network.PlantPageClient
 import io.github.nolte.kamerplanter.core.network.PlantPhase
+import io.github.nolte.kamerplanter.core.network.PlantPhases
 import io.github.nolte.kamerplanter.core.network.PlantPhoto
+import io.github.nolte.kamerplanter.core.network.PlantRemoval
 import io.github.nolte.kamerplanter.core.network.SectionOutcome
 import io.github.nolte.kamerplanter.feature.microscope.CapturedFrame
 import io.github.nolte.kamerplanter.feature.microscope.MicroscopeButton
 import io.github.nolte.kamerplanter.feature.microscope.MicroscopeCamera
 import io.github.nolte.kamerplanter.feature.microscope.MicroscopeState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -157,7 +160,7 @@ class PlantDetailViewModelTest {
         val state = model.state.value
         assertEquals(PLANT, state.plant)
         assertEquals(listOf(COVER), state.photos.valueOrNull)
-        assertEquals(listOf(PHASE), state.phases.valueOrNull)
+        assertEquals(listOf(PHASE), state.phases.valueOrNull?.history)
         assertEquals(listOf(TASK), state.care.valueOrNull)
         assertEquals(1, state.diary.valueOrNull?.size)
         assertEquals(listOf(CHECK), state.pestChecks.valueOrNull)
@@ -191,11 +194,11 @@ class PlantDetailViewModelTest {
         advanceUntilIdle()
         val photoLoads = page.photoCalls
 
-        page.phases = SectionOutcome.Loaded(listOf(PHASE))
+        page.phases = SectionOutcome.Loaded(PlantPhases(history = listOf(PHASE)))
         model.reload(PlantSection.PHASES)
         advanceUntilIdle()
 
-        assertEquals(listOf(PHASE), model.state.value.phases.valueOrNull)
+        assertEquals(listOf(PHASE), model.state.value.phases.valueOrNull?.history)
         assertEquals("the photos should not have been fetched again", photoLoads, page.photoCalls)
     }
 
@@ -221,7 +224,7 @@ class PlantDetailViewModelTest {
         advanceUntilIdle()
 
         assertFalse(model.state.value.isGone)
-        assertEquals(emptyList<PlantPhase>(), model.state.value.phases.valueOrNull)
+        assertEquals(PlantPhases(), model.state.value.phases.valueOrNull)
 
         page.plant = SectionOutcome.NotFound
         val gone = viewModel()
@@ -401,6 +404,81 @@ class PlantDetailViewModelTest {
         }
 
     /**
+     * A phase change is announced like any other write, and the page is open beneath the
+     * dialogue it was made in. The plant stays on screen while it is read again: everything on
+     * the page hangs off it, and blanking it would take the page down for a moment.
+     */
+    @Test
+    fun `a changed phase arrives without the page going blank`() = runTest(dispatcher) {
+        val model = viewModel()
+        advanceUntilIdle()
+        val moved = PLANT.copy(phase = PlantPhase(name = "flowering", startedAt = "2026-08-01"))
+        val gate = CompletableDeferred<Unit>()
+        page.plantGate = gate
+        page.plant = SectionOutcome.Loaded(moved)
+        page.phases = SectionOutcome.Loaded(PlantPhases())
+
+        changes.notifyChanged()
+        advanceUntilIdle()
+        assertEquals(PLANT, model.state.value.plant)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(moved, model.state.value.plant)
+        assertEquals(PlantPhases(), model.state.value.phases.valueOrNull)
+    }
+
+    /** A watering announces itself too; one failed read after it must not cost the page. */
+    @Test
+    fun `a refresh that fails leaves the plant on screen`() = runTest(dispatcher) {
+        val model = viewModel()
+        advanceUntilIdle()
+        page.plant = SectionOutcome.Unavailable("HTTP 502")
+        page.phases = SectionOutcome.Unavailable("HTTP 502")
+
+        changes.notifyChanged()
+        advanceUntilIdle()
+
+        assertEquals(PLANT, model.state.value.plant)
+        assertEquals(SectionState.Failed("HTTP 502"), model.state.value.phases)
+    }
+
+    /** The refresh takes the place of the load, so its failure is the page's. */
+    @Test
+    fun `a refresh that fails while the page still loads says so`() = runTest(dispatcher) {
+        page.plantGate = CompletableDeferred()
+        val model = viewModel()
+        advanceUntilIdle()
+        page.plantGate = null
+        page.plant = SectionOutcome.Unavailable("HTTP 502")
+
+        changes.notifyChanged()
+        advanceUntilIdle()
+
+        assertEquals(SectionState.Failed("HTTP 502"), model.state.value.header)
+    }
+
+    @Test
+    fun `a viewer is not offered a phase change, everyone else is`() = runTest(dispatcher) {
+        listOf(TenantRole.VIEWER to false, TenantRole.GROWER to true, TenantRole.LEAD to true, null to true)
+            .forEach { (role, isOffered) ->
+                val model = viewModel(FakeConnectionStore(connectedAs(role)))
+                advanceUntilIdle()
+
+                assertEquals("$role", isOffered, model.state.value.canChangePhase)
+            }
+    }
+
+    @Test
+    fun `a plant that has left the garden keeps its phase`() = runTest(dispatcher) {
+        page.plant = SectionOutcome.Loaded(PLANT.copy(removal = PlantRemoval("2026-07-30", "died", null)))
+        val model = viewModel()
+        advanceUntilIdle()
+
+        assertFalse(model.state.value.canChangePhase)
+    }
+
+    /**
      * A write reloads what a write can have changed. Reloading everything would re-fetch the
      * photos and the phase history for a confirmed watering, and blank both while it did.
      */
@@ -455,7 +533,7 @@ private class FakePageClient : PlantPageClient {
 
     var plant: SectionOutcome<PlantDetail> = SectionOutcome.Loaded(PLANT)
     var photos: SectionOutcome<List<PlantPhoto>> = SectionOutcome.Loaded(listOf(COVER))
-    var phases: SectionOutcome<List<PlantPhase>> = SectionOutcome.Loaded(listOf(PHASE))
+    var phases: SectionOutcome<PlantPhases> = SectionOutcome.Loaded(PlantPhases(history = listOf(PHASE)))
     var care: SectionOutcome<List<CareAction>> = SectionOutcome.Loaded(listOf(TASK))
 
     var photoCalls = 0
@@ -463,14 +541,20 @@ private class FakePageClient : PlantPageClient {
     var careCalls = 0
         private set
 
-    override suspend fun plant(key: String): SectionOutcome<PlantDetail> = plant
+    /** Completes the plant's answer, where a test wants to look at the page before it is in. */
+    var plantGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun plant(key: String): SectionOutcome<PlantDetail> {
+        plantGate?.await()
+        return plant
+    }
 
     override suspend fun photos(key: String): SectionOutcome<List<PlantPhoto>> {
         photoCalls++
         return photos
     }
 
-    override suspend fun phaseHistory(key: String): SectionOutcome<List<PlantPhase>> = phases
+    override suspend fun phases(key: String): SectionOutcome<PlantPhases> = phases
 
     override suspend fun care(key: String): SectionOutcome<List<CareAction>> {
         careCalls++

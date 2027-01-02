@@ -35,6 +35,7 @@ class NetworkPlantPageClientTest {
     private val plantPath = "/api/v1/t/demo/plant-instances/p1"
     private val photosPath = "/api/v1/t/demo/plant-instances/p1/photos"
     private val phasesPath = "/api/v1/plant-instances/p1/phases/history"
+    private val currentPhasePath = "/api/v1/plant-instances/p1/phases/current"
     private val locationsPath = "/api/v1/t/demo/locations"
     private val dashboardPath = "/api/v1/t/demo/care-reminders/dashboard"
 
@@ -217,10 +218,70 @@ class NetworkPlantPageClientTest {
               "transition_reason":"scheduled"}]
         """.trimIndent()
 
-        val phases = (client().phaseHistory("p1") as SectionOutcome.Loaded).value
+        val phases = (client().phases("p1") as SectionOutcome.Loaded).value.history
 
         assertEquals(listOf("vegetative", "seedling"), phases.map { it.name })
         assertNull(phases.first().endedAt)
+    }
+
+    /** What newer instances add: who took a phase back, and when the harvest opens. */
+    @Test
+    fun `the phases carry what a newer instance knows about them`() = runTest {
+        responses[phasesPath] = """
+            [{"key":"h1","phase_name":"ripening","entered_at":"2026-05-01T08:00:00Z",
+              "exited_at":"2026-05-02T08:00:00Z","actual_duration_days":1,
+              "performance_score":null,"transition_reason":"manual","undone_at":"2026-05-02T08:00:00Z"}]
+        """.trimIndent()
+        responses[currentPhasePath] = """
+            {"phase":"flowering","phase_key":"e3","days_in_phase":12,"next_phase":"ripening",
+             "expected_harvest_date":"2026-07-01","is_harvest_open":true}
+        """.trimIndent()
+
+        val phases = (client().phases("p1") as SectionOutcome.Loaded).value
+
+        assertEquals(CurrentPhase("flowering", 12, "ripening", "2026-07-01", isHarvestOpen = true), phases.current)
+        assertTrue(phases.history.single().isUndone)
+        assertEquals(1, phases.history.single().durationDays)
+        assertEquals("manual", phases.history.single().reason)
+    }
+
+    /** The same answer from an instance that has never heard of those fields. */
+    @Test
+    fun `an older instance only leaves the newer facts out`() = runTest {
+        responses[phasesPath] = "[]"
+        responses[currentPhasePath] =
+            """{"phase":"flowering","phase_key":"e3","days_in_phase":12,"next_phase":null}"""
+
+        val current = (client().phases("p1") as SectionOutcome.Loaded).value.current
+
+        assertEquals(CurrentPhase("flowering", 12, null, null, isHarvestOpen = false), current)
+    }
+
+    @Test
+    fun `a plant without phase control keeps its history`() = runTest {
+        responses[phasesPath] = """[{"key":"h1","phase_name":"seedling","entered_at":"2026-03-14T08:00:00Z"}]"""
+        statuses[currentPhasePath] = 404
+
+        val phases = (client().phases("p1") as SectionOutcome.Loaded).value
+
+        assertNull(phases.current)
+        assertEquals("seedling", phases.history.single().name)
+    }
+
+    /**
+     * The route names no tenant, and without the header the instance looks for the plant in the
+     * user's personal one: every plant of a shared garden then answers 404, which the page
+     * shows as a plant that never had a phase.
+     */
+    @Test
+    fun `phase history is asked for in the connected tenant`() = runTest {
+        responses[phasesPath] = "[]"
+
+        client().phases("p1")
+
+        val requests = List(server.requestCount) { server.takeRequest() }
+        assertEquals(setOf("$phasesPath?include_undone=true", currentPhasePath), requests.map { it.path }.toSet())
+        assertEquals(listOf("demo", "demo"), requests.map { it.getHeader("X-Active-Tenant") })
     }
 
     /**

@@ -1,0 +1,33 @@
+---
+id: F-25
+title: Correct the phase history
+status: draft
+roadmap_item: R-12
+sprint: null
+created: 2027-01-02
+ended: null
+verifies_sprint_value: null
+---
+
+## Description
+
+A phase change is often recorded a few days late. The grower puts the dates right, and a lead
+removes an entry that should not be there.
+
+Decomposed from `project/requirements/phase-change.md` (R2, R10–R12, R14, R15).
+
+## Acceptance criteria
+
+- [ ] **acceptance-1** The start and the end of a phase can be changed; the running phase has no end to change.
+- [ ] **acceptance-2** Dates are shown and entered in the phone's time zone, and what was not changed is not sent.
+- [ ] **acceptance-3** Only a lead is offered deletion; it asks first and says what becomes of the running phase.
+- [ ] **acceptance-4** An entry that was undone offers neither.
+- [ ] **acceptance-5** A refusal stays where the change was made; a change made elsewhere in the meantime loads the current state.
+
+## Test hooks
+
+- None yet.
+
+## Risks
+
+- Deleting the running phase moves the plant. The question before it says so.

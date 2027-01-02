@@ -4,17 +4,20 @@ import android.Manifest
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.rule.GrantPermissionRule
 import io.github.nolte.kamerplanter.core.connection.Connection
 import io.github.nolte.kamerplanter.core.connection.FakeConnectionStore
 import io.github.nolte.kamerplanter.core.connection.InMemoryCredentialStore
 import io.github.nolte.kamerplanter.core.network.AuthenticatedImageClient
+import io.github.nolte.kamerplanter.core.network.CurrentPhase
 import io.github.nolte.kamerplanter.core.network.PlantDataChanges
 import io.github.nolte.kamerplanter.core.network.PlantPhase
+import io.github.nolte.kamerplanter.core.network.PlantPhases
 import io.github.nolte.kamerplanter.core.network.PlantRemoval
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertTrue
@@ -22,9 +25,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
-
-/** Long enough for the page's sections to load off fakes, short enough to fail fast. */
-private const val WAIT_FOR_PAGE_MILLIS = 5_000L
 
 /**
  * No raw backend timestamp reaches the screen.
@@ -77,7 +77,10 @@ class PlantDatesTest {
                             cause = null,
                         ),
                     ),
-                    phases = listOf(past),
+                    phases = PlantPhases(
+                        current = CurrentPhase("active_growth", 4, "flowering", "2026-09-30", isHarvestOpen = false),
+                        history = listOf(past),
+                    ),
                 ),
                 actions = FakeActionsClient(listOf(diaryEntry("d1", "Repotted."))),
                 // Every dated field the page can render, in one pass: master data, both phase
@@ -96,19 +99,26 @@ class PlantDatesTest {
         )
 
         composeRule.setContent {
-            PlantDetailScreen(onBack = {}, onDetectPests = {}, viewModel = model)
+            PlantDetailScreen(
+                onBack = {},
+                onDetectPests = {},
+                viewModel = model,
+                phaseChange = phaseChangeModel(),
+            )
         }
-        composeRule.waitUntil(timeoutMillis = WAIT_FOR_PAGE_MILLIS) {
-            composeRule.onAllNodesWithText("Repotted.").fetchSemanticsNodes().isNotEmpty()
-        }
+        composeRule.scrollPageTo("Repotted.")
+        val end = composeRule.onRoot().fetchSemanticsNode().everyText()
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
+        // Both ends, because a lazy list only holds what is near the screen; the harvest line
+        // proves that the phases are among what was read.
+        val texts = end + composeRule.onRoot().fetchSemanticsNode().everyText()
+        assertTrue("the phases were not read: $texts", texts.any { it.startsWith("Harvest") })
 
         // Every text the page renders, matched against the shape of a wire timestamp rather
         // than against the two the fixture happens to use. A hardcoded pair would pass
         // silently the moment a fourth date field arrives with a different clock time — the
         // exact blind spot this test exists to close.
-        val offenders = composeRule.onRoot().fetchSemanticsNode()
-            .everyText()
-            .filter { ISO_CLOCK.containsMatchIn(it) }
+        val offenders = texts.filter { ISO_CLOCK.containsMatchIn(it) }
 
         assertTrue(
             "raw backend timestamps reached the screen: $offenders",

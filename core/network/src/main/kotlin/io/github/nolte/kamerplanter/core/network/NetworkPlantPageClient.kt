@@ -3,10 +3,11 @@ package io.github.nolte.kamerplanter.core.network
 import io.github.nolte.kamerplanter.core.connection.ConnectionStore
 import io.github.nolte.kamerplanter.core.connection.CredentialStore
 import io.github.nolte.kamerplanter.core.network.generated.apis.LocationsApi
-import io.github.nolte.kamerplanter.core.network.generated.apis.PhasesApi
 import io.github.nolte.kamerplanter.core.network.generated.apis.PlantInstancesApi
 import io.github.nolte.kamerplanter.core.network.generated.apis.PlantPhotosApi
 import kotlinx.coroutines.flow.first
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import retrofit2.Response
 import retrofit2.Retrofit
 import javax.inject.Inject
@@ -92,22 +93,21 @@ class NetworkPlantPageClient @Inject constructor(
             .sortedByDescending { it.isCover }
     }
 
-    override suspend fun phaseHistory(key: String): SectionOutcome<List<PlantPhase>> =
-        section { target ->
-            target.retrofit.create(PhasesApi::class.java)
-                .getPhaseHistoryApiV1PlantInstancesPlantKeyPhasesHistoryGet(plantKey = key)
-                .bodyOrThrow()
-                .map {
-                    PlantPhase(
-                        name = it.phaseName,
-                        startedAt = it.enteredAt.toString(),
-                        endedAt = it.exitedAt?.toString(),
-                    )
-                }
-                // Newest first: what the plant is doing now, and did last, is what a reader
-                // opening this section is after.
-                .sortedByDescending { it.startedAt.orEmpty() }
-        }
+    override suspend fun phases(key: String): SectionOutcome<PlantPhases> = section { target ->
+        val api = target.retrofit.create(RawPhasesApi::class.java)
+        val history = api.history(tenantSlug = target.tenant, plantKey = key)
+            .bodyOrThrow()
+            .mapNotNull { it.asPhase() }
+            // Newest first: what the plant is doing now, and did last, is what a reader
+            // opening this section is after.
+            .sortedByDescending { it.startedAt.orEmpty() }
+        // Enrichment: a plant without phase control answers 404 here, and its history is
+        // still worth showing.
+        val current = runCatchingCancellable {
+            api.current(tenantSlug = target.tenant, plantKey = key).bodyOrThrow().asCurrentPhase()
+        }.getOrNull()
+        PlantPhases(current = current, history = history)
+    }
 
     override suspend fun care(key: String): SectionOutcome<List<CareAction>> = section { target ->
         // The tenant-wide dashboard, filtered to this plant. There is no per-plant endpoint
@@ -187,6 +187,27 @@ class NetworkPlantPageClient @Inject constructor(
          * this tenant.
          */
         val CREDENTIAL_REFUSED = setOf(401, 403)
+
+        /** One entry of the history; one without a name has nothing to show. */
+        fun JsonElement.asPhase(): PlantPhase? {
+            val fields = this as? JsonObject ?: return null
+            return PlantPhase(
+                name = fields.textOrNull("phase_name") ?: return null,
+                startedAt = fields.textOrNull("entered_at"),
+                endedAt = fields.textOrNull("exited_at"),
+                durationDays = fields.intOrNull("actual_duration_days"),
+                reason = fields.textOrNull("transition_reason"),
+                isUndone = fields.textOrNull("undone_at") != null,
+            )
+        }
+
+        fun JsonObject.asCurrentPhase() = CurrentPhase(
+            name = textOrNull("phase"),
+            daysInPhase = intOrNull("days_in_phase"),
+            nextPhase = textOrNull("next_phase"),
+            expectedHarvestOn = textOrNull("expected_harvest_date"),
+            isHarvestOpen = isTrue("is_harvest_open"),
+        )
 
         fun <T> Response<T>.bodyOrThrow(): T {
             if (!isSuccessful) throw HttpFailure(code())
