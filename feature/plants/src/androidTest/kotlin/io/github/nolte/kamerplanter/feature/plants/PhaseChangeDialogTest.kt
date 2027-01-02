@@ -186,6 +186,20 @@ class PhaseChangeDialogTest {
         composeRule.onNodeWithText(text(R.string.phase_name_vegetative), substring = true).assertDoesNotExist()
     }
 
+    /** As after a harvest: the instance closes the entry, and the plant keeps phase and start. */
+    @Test
+    fun theStartComesFromThePlantWhereNoEntryIsOpen() {
+        composeRule.setContent {
+            Phases(
+                standing = PlantPhase(name = "harvest", startedAt = "2026-08-03T10:00:00Z"),
+                phases = PlantPhases(current = CurrentPhase("harvest", -1, null, null, isHarvestOpen = false)),
+            )
+        }
+
+        composeRule.onNodeWithText("2026-08-03T10:00:00Z".asLocalDate(context), substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("-1", substring = true).assertDoesNotExist()
+    }
+
     @Test
     fun theSectionNamesWhatComesNextAndWhatWasTakenBack() {
         composeRule.setContent {

@@ -314,9 +314,11 @@ class PlantDetailViewModel @Inject constructor(
                     else -> _state.update { it.withSection(section, SectionState.Loaded(emptyList<Any>())) }
                 }
             is SectionOutcome.Unavailable ->
-                // A plant already on screen outlives a refresh that did not come through.
-                if (!keepsShown) {
-                    _state.update { it.withSection(section, SectionState.Failed(outcome.reason)) }
+                _state.update {
+                    // A plant already on screen outlives a refresh that did not come through.
+                    // One still loading does not: the refresh replaced the load it waited for.
+                    val isShown = section == PlantSection.HEADER && it.plant != null
+                    if (keepsShown && isShown) it else it.withSection(section, SectionState.Failed(outcome.reason))
                 }
         }
     }

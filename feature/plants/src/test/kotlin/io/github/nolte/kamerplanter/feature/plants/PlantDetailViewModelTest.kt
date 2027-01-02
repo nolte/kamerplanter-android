@@ -443,6 +443,21 @@ class PlantDetailViewModelTest {
         assertEquals(SectionState.Failed("HTTP 502"), model.state.value.phases)
     }
 
+    /** The refresh takes the place of the load, so its failure is the page's. */
+    @Test
+    fun `a refresh that fails while the page still loads says so`() = runTest(dispatcher) {
+        page.plantGate = CompletableDeferred()
+        val model = viewModel()
+        advanceUntilIdle()
+        page.plantGate = null
+        page.plant = SectionOutcome.Unavailable("HTTP 502")
+
+        changes.notifyChanged()
+        advanceUntilIdle()
+
+        assertEquals(SectionState.Failed("HTTP 502"), model.state.value.header)
+    }
+
     @Test
     fun `a viewer is not offered a phase change, everyone else is`() = runTest(dispatcher) {
         listOf(TenantRole.VIEWER to false, TenantRole.GROWER to true, TenantRole.LEAD to true, null to true)

@@ -23,7 +23,7 @@ import java.time.LocalDate
 @Composable
 internal fun Phases(standing: PlantPhase?, phases: PlantPhases) {
     val context = LocalContext.current
-    val running = phases.running() ?: standing
+    val running = phases.running(standing)
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
         if (running == null && phases.history.isEmpty()) {
             Text(
@@ -37,7 +37,8 @@ internal fun Phases(standing: PlantPhase?, phases: PlantPhases) {
             val since = it.startedAt?.let { start ->
                 stringResource(R.string.plants_phase_current_since, name, start.asLocalDate(context))
             } ?: name
-            val days = phases.current?.daysInPhase?.let { days ->
+            // Negative for a start the instance was given in the future, or later today.
+            val days = phases.current?.daysInPhase?.takeIf { days -> days >= 0 }?.let { days ->
                 pluralStringResource(R.plurals.plants_phase_days, days, days)
             }
             Text(
@@ -56,9 +57,12 @@ internal fun Phases(standing: PlantPhase?, phases: PlantPhases) {
  * The plant carries it too, but arrives on its own: after a change, one of the two is the older
  * for a moment, and a new phase with the old one's days is a state the plant was never in.
  */
-private fun PlantPhases.running(): PlantPhase? = current?.name?.let { name ->
-    val entry = history.firstOrNull { it.endedAt == null && !it.isUndone && it.name == name }
-    entry ?: PlantPhase(name = name, startedAt = null)
+private fun PlantPhases.running(standing: PlantPhase?): PlantPhase? {
+    val name = current?.name ?: return standing
+    return history.firstOrNull { it.endedAt == null && !it.isUndone && it.name == name }
+        // A plant that has left the garden has no open entry, and still says when it began.
+        ?: standing?.takeIf { it.name == name }
+        ?: PlantPhase(name = name, startedAt = null)
 }
 
 /** What the instance expects next. */
