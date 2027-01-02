@@ -3,10 +3,12 @@ package io.github.nolte.kamerplanter.core.network
 import io.github.nolte.kamerplanter.core.connection.ConnectionStore
 import io.github.nolte.kamerplanter.core.connection.CredentialStore
 import io.github.nolte.kamerplanter.core.network.generated.apis.LocationsApi
-import io.github.nolte.kamerplanter.core.network.generated.apis.PhasesApi
 import io.github.nolte.kamerplanter.core.network.generated.apis.PlantInstancesApi
 import io.github.nolte.kamerplanter.core.network.generated.apis.PlantPhotosApi
 import kotlinx.coroutines.flow.first
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import retrofit2.Response
 import retrofit2.Retrofit
 import javax.inject.Inject
@@ -94,16 +96,10 @@ class NetworkPlantPageClient @Inject constructor(
 
     override suspend fun phaseHistory(key: String): SectionOutcome<List<PlantPhase>> =
         section { target ->
-            target.retrofit.create(PhasesApi::class.java)
-                .getPhaseHistoryApiV1PlantInstancesPlantKeyPhasesHistoryGet(plantKey = key)
+            target.retrofit.create(RawPhasesApi::class.java)
+                .history(tenantSlug = target.tenant, plantKey = key)
                 .bodyOrThrow()
-                .map {
-                    PlantPhase(
-                        name = it.phaseName,
-                        startedAt = it.enteredAt.toString(),
-                        endedAt = it.exitedAt?.toString(),
-                    )
-                }
+                .mapNotNull { it.asPhase() }
                 // Newest first: what the plant is doing now, and did last, is what a reader
                 // opening this section is after.
                 .sortedByDescending { it.startedAt.orEmpty() }
@@ -187,6 +183,19 @@ class NetworkPlantPageClient @Inject constructor(
          * this tenant.
          */
         val CREDENTIAL_REFUSED = setOf(401, 403)
+
+        /** One entry of the history; one without a name has nothing to show. */
+        fun JsonElement.asPhase(): PlantPhase? {
+            val fields = this as? JsonObject ?: return null
+            return PlantPhase(
+                name = fields.text("phase_name") ?: return null,
+                startedAt = fields.text("entered_at"),
+                endedAt = fields.text("exited_at"),
+            )
+        }
+
+        fun JsonObject.text(name: String): String? =
+            (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
         fun <T> Response<T>.bodyOrThrow(): T {
             if (!isSuccessful) throw HttpFailure(code())

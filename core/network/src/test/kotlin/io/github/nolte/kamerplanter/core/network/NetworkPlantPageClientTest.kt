@@ -224,6 +224,20 @@ class NetworkPlantPageClientTest {
     }
 
     /**
+     * The route names no tenant, and without the header the instance looks for the plant in the
+     * user's personal one: every plant of a shared garden then answers 404, which the page
+     * shows as a plant that never had a phase.
+     */
+    @Test
+    fun `phase history is asked for in the connected tenant`() = runTest {
+        responses[phasesPath] = "[]"
+
+        client().phaseHistory("p1")
+
+        assertEquals("demo", server.takeRequest().getHeader("X-Active-Tenant"))
+    }
+
+    /**
      * The dashboard is tenant-wide, so the page's own section is what filters it — and it
      * keeps *every* open task for this plant, not only the pressing one the list row shows.
      */
