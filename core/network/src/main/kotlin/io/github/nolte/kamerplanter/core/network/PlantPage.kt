@@ -61,6 +61,12 @@ data class PlantPhase(
     val startedAt: String?,
     /** When it left, or `null` for the phase it is in now. */
     val endedAt: String? = null,
+    /** As the instance counts it; absent while the phase is running. */
+    val durationDays: Int? = null,
+    /** `manual`, `correction`, … or what the person wrote who changed it. */
+    val reason: String? = null,
+    /** A planting run entered this phase and took it back; the plant was never in it. */
+    val isUndone: Boolean = false,
 )
 
 /** One photo of a plant, in the shape a gallery needs. */
@@ -112,8 +118,8 @@ interface PlantPageClient {
     /** Its photos, cover first. */
     suspend fun photos(key: String): SectionOutcome<List<PlantPhoto>>
 
-    /** Past phases, newest first; the current one is on [PlantDetail]. */
-    suspend fun phaseHistory(key: String): SectionOutcome<List<PlantPhase>>
+    /** The phases it has been through, newest first, and what is known about the running one. */
+    suspend fun phases(key: String): SectionOutcome<PlantPhases>
 
     /** The open care actions for this plant, most pressing first. */
     suspend fun care(key: String): SectionOutcome<List<CareAction>>

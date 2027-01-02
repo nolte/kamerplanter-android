@@ -2,6 +2,11 @@ package io.github.nolte.kamerplanter.feature.plants
 
 import android.content.Context
 import android.view.View
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.performScrollToNode
+import androidx.lifecycle.SavedStateHandle
 import io.github.nolte.kamerplanter.core.network.ActionOutcome
 import io.github.nolte.kamerplanter.core.network.CareAction
 import io.github.nolte.kamerplanter.core.network.ConsentOutcome
@@ -16,10 +21,15 @@ import io.github.nolte.kamerplanter.core.network.DiaryOutcome
 import io.github.nolte.kamerplanter.core.network.FeedbackOutcome
 import io.github.nolte.kamerplanter.core.network.InspectionOutcome
 import io.github.nolte.kamerplanter.core.network.PestDetectionClient
+import io.github.nolte.kamerplanter.core.network.PhaseChangeOutcome
+import io.github.nolte.kamerplanter.core.network.PhaseTargets
 import io.github.nolte.kamerplanter.core.network.PlantActionsClient
+import io.github.nolte.kamerplanter.core.network.PlantDataChanges
 import io.github.nolte.kamerplanter.core.network.PlantDetail
 import io.github.nolte.kamerplanter.core.network.PlantPageClient
 import io.github.nolte.kamerplanter.core.network.PlantPhase
+import io.github.nolte.kamerplanter.core.network.PlantPhases
+import io.github.nolte.kamerplanter.core.network.PlantPhasesClient
 import io.github.nolte.kamerplanter.core.network.PlantPhoto
 import io.github.nolte.kamerplanter.core.network.PlantRemoval
 import io.github.nolte.kamerplanter.core.network.SectionOutcome
@@ -42,7 +52,7 @@ import kotlinx.coroutines.flow.StateFlow
  */
 internal class FakePageClient(
     private val detail: PlantDetail = plantDetail(),
-    private val phases: List<PlantPhase> = emptyList(),
+    private val phases: PlantPhases = PlantPhases(),
 ) : PlantPageClient {
 
     override suspend fun plant(key: String): SectionOutcome<PlantDetail> =
@@ -51,12 +61,54 @@ internal class FakePageClient(
     override suspend fun photos(key: String): SectionOutcome<List<PlantPhoto>> =
         SectionOutcome.Loaded(emptyList())
 
-    override suspend fun phaseHistory(key: String): SectionOutcome<List<PlantPhase>> =
+    override suspend fun phases(key: String): SectionOutcome<PlantPhases> =
         SectionOutcome.Loaded(phases)
 
     override suspend fun care(key: String): SectionOutcome<List<CareAction>> =
         SectionOutcome.Loaded(emptyList())
 }
+
+/** Offers [targets] and answers every change with [outcome], recording what was asked. */
+internal class FakePhasesClient(
+    private val targets: PhaseTargets = PhaseTargets(),
+    private val outcome: PhaseChangeOutcome = PhaseChangeOutcome.Done,
+) : PlantPhasesClient {
+
+    val changed = mutableListOf<String>()
+
+    override suspend fun targets(plantKey: String): SectionOutcome<PhaseTargets> =
+        SectionOutcome.Loaded(targets)
+
+    override suspend fun change(
+        plantKey: String,
+        targetKey: String,
+        reason: String,
+        isCorrection: Boolean,
+    ): PhaseChangeOutcome {
+        changed += "$targetKey, $reason, $isCorrection"
+        return outcome
+    }
+}
+
+internal fun phaseChangeModel(client: PlantPhasesClient = FakePhasesClient()) = PhaseChangeViewModel(
+    phases = client,
+    changes = PlantDataChanges(),
+    savedState = SavedStateHandle(mapOf(PlantDetailViewModel.PLANT_KEY_ARG to "p1")),
+)
+
+/**
+ * Brings what carries [text] on screen, waiting for the page to have loaded it.
+ *
+ * The page is a lazy list: what lies further down is not merely off screen but does not exist
+ * until the list is scrolled there, so `performScrollTo` finds nothing to scroll to.
+ */
+internal fun ComposeContentTestRule.scrollPageTo(text: String) {
+    waitUntil(timeoutMillis = PAGE_TIMEOUT_MILLIS) {
+        runCatching { onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text)) }.isSuccess
+    }
+}
+
+private const val PAGE_TIMEOUT_MILLIS = 5_000L
 
 /** Serves one fixed page of diary entries and records what was asked of it. */
 internal class FakeActionsClient(private val entries: List<DiaryEntry>) : PlantActionsClient {

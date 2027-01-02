@@ -4,13 +4,14 @@ import android.Manifest
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
@@ -26,9 +27,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
-
-/** Long enough for the page's sections to load off fakes, short enough to fail fast. */
-private const val WAIT_FOR_PAGE_MILLIS = 5_000L
 
 /**
  * The per-entry rule issue #12 calls out by name, checked where it can actually go wrong.
@@ -92,25 +90,24 @@ class DiaryEntryActionsTest {
         )
 
         composeRule.setContent {
-            PlantDetailScreen(onBack = {}, onDetectPests = {}, viewModel = model)
+            PlantDetailScreen(
+                onBack = {},
+                onDetectPests = {},
+                viewModel = model,
+                phaseChange = phaseChangeModel(),
+            )
         }
 
-        composeRule.waitUntil(timeoutMillis = WAIT_FOR_PAGE_MILLIS) {
-            composeRule.onAllNodesWithText(entries.first().text).fetchSemanticsNodes().isNotEmpty()
-        }
+        // There and back: loaded to the last section, and standing where a reader starts.
+        composeRule.scrollPageTo(entries.first().text)
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToIndex(0)
     }
 
     /**
      * The same mixed list for both halves of the claim, one menu opened per test.
      *
-     * **Known limit, raised in pre-merge review and deliberately left:** the menus are reached
-     * by index into "all menu buttons", which holds only while every row stays composed. Two
-     * entries on this page do; a third, or a taller header, and the `LazyColumn` may recycle
-     * the first row out from under index 1. Two attempts at addressing the button through its
-     * row's text failed — `hasAnyDescendant` also matches the enclosing lazy list and hits both
-     * menus, and `hasAnySibling` matches nothing, because the semantics tree merges nodes
-     * rather than mirroring the composable nesting. Adding a third entry here means fixing
-     * this first; the failure would be loud (wrong menu or an index error), not silent.
+     * The second menu is the last one on screen once its row has been scrolled to; whether the
+     * first row is still composed by then does not matter.
      *
      * Split rather than sequenced: closing a dropdown mid-test means either clicking one of
      * its own items — which acts — or reaching for back-press plumbing, and neither belongs in
@@ -127,9 +124,7 @@ class DiaryEntryActionsTest {
         val entries = mixedAuthorship()
         showPage(entries, FakeActionsClient(entries))
 
-        composeRule
-            .onAllNodesWithContentDescription(resources.getString(R.string.plants_entry_actions))[0]
-            .performClick()
+        openMenuOf(entries[0])
 
         composeRule
             .onNodeWithText(resources.getString(R.string.plants_entry_analyse))
@@ -149,9 +144,10 @@ class DiaryEntryActionsTest {
 
         // Scrolled to first: the second entry sits below the fold on this page, and a menu
         // opened off-screen would make the assertion below pass for the wrong reason.
-        composeRule.onNodeWithText(entries[1].text).performScrollTo()
+        composeRule.scrollPageTo(entries[1].text)
         composeRule
-            .onAllNodesWithContentDescription(resources.getString(R.string.plants_entry_actions))[1]
+            .onAllNodesWithContentDescription(resources.getString(R.string.plants_entry_actions))
+            .onLast()
             .performClick()
 
         // The menu is open — the edit item proves it — and the analysis item is not in it.
@@ -170,9 +166,7 @@ class DiaryEntryActionsTest {
         val actions = FakeActionsClient(listOf(entry))
         showPage(listOf(entry), actions)
 
-        composeRule
-            .onAllNodesWithContentDescription(resources.getString(R.string.plants_entry_actions))[0]
-            .performClick()
+        openMenuOf(entry)
         composeRule.onNodeWithText(resources.getString(R.string.plants_entry_delete)).performClick()
 
         composeRule
@@ -196,7 +190,7 @@ class DiaryEntryActionsTest {
         get() = hasText(resources.getString(R.string.plants_action_note)) and hasClickAction()
 
     private fun openMenuOf(entry: DiaryEntry) {
-        composeRule.onNodeWithText(entry.text).performScrollTo()
+        composeRule.scrollPageTo(entry.text)
         composeRule
             .onAllNodesWithContentDescription(resources.getString(R.string.plants_entry_actions))[0]
             .performClick()
@@ -217,7 +211,8 @@ class DiaryEntryActionsTest {
             .assertDoesNotExist()
 
         // The entry itself is on screen, and has no menu: one with nothing in it is not drawn.
-        composeRule.onNodeWithText(entry.text).performScrollTo().assertIsDisplayed()
+        composeRule.scrollPageTo(entry.text)
+        composeRule.onNodeWithText(entry.text).assertIsDisplayed()
         composeRule
             .onAllNodesWithContentDescription(resources.getString(R.string.plants_entry_actions))
             .assertCountEquals(0)

@@ -93,7 +93,6 @@ import io.github.nolte.kamerplanter.core.network.DiaryEntry
 import io.github.nolte.kamerplanter.core.network.ENTRY_TYPE_NOTE
 import io.github.nolte.kamerplanter.core.network.EnvironmentReading
 import io.github.nolte.kamerplanter.core.network.PlantDetail
-import io.github.nolte.kamerplanter.core.network.PlantPhase
 import io.github.nolte.kamerplanter.core.network.PlantPhoto
 import io.github.nolte.kamerplanter.core.network.PlantRemoval
 import io.github.nolte.kamerplanter.feature.microscope.MicroscopeState
@@ -116,6 +115,7 @@ fun PlantDetailScreen(
     onDetectPests: (plantKey: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PlantDetailViewModel = hiltViewModel(),
+    phaseChange: PhaseChangeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -159,13 +159,18 @@ fun PlantDetailScreen(
                 imageLoader = imageLoader,
                 viewModel = viewModel,
                 onDetectPests = onDetectPests,
-                onCompose = { entry ->
-                    editingKey = entry?.key
-                    noteOpen = true
-                },
+                dialogs = PageDialogs(
+                    onCompose = { entry ->
+                        editingKey = entry?.key
+                        noteOpen = true
+                    },
+                    onChangePhase = phaseChange::open,
+                ),
             )
         }
     }
+
+    PhaseChange(phaseChange, snackbars)
 
     if (noteOpen) {
         NoteComposer(
@@ -223,8 +228,7 @@ private fun BoxScope.PlantDetailPage(
     imageLoader: ImageLoader?,
     viewModel: PlantDetailViewModel,
     onDetectPests: (plantKey: String) -> Unit,
-    /** Opens the editor — empty for a new entry, on the entry it is handed. */
-    onCompose: (DiaryEntry?) -> Unit,
+    dialogs: PageDialogs,
 ) {
     val plant = state.plant
     val header = state.header
@@ -248,12 +252,13 @@ private fun BoxScope.PlantDetailPage(
             actions = PlantDetailActions(
                 onWater = viewModel::water,
                 onConfirmCare = viewModel::confirmCare,
-                onAddNote = { onCompose(null) },
+                onAddNote = { dialogs.onCompose(null) },
                 onDetectPests = { onDetectPests(plant.key) },
                 onRetrySection = viewModel::reload,
                 onLoadOlderDiary = viewModel::loadOlderDiary,
+                onChangePhase = dialogs.onChangePhase,
                 diaryRow = DiaryRowActions(
-                    onEdit = onCompose,
+                    onEdit = dialogs.onCompose,
                     onDelete = { viewModel.deleteEntry(it.key) },
                     onRequestAnalysis = { viewModel.requestAnalysis(it.key) },
                 ),
@@ -431,9 +436,14 @@ private fun LazyListScope.recordSections(
             title = stringResource(R.string.plants_section_phase),
             state = state.phases,
             onRetry = { actions.onRetrySection(PlantSection.PHASES) },
-            emptyMessage = stringResource(R.string.plants_section_phase_empty)
-                .takeIf { plant.phase == null },
-        ) { history -> Phases(current = plant.phase, history = history) }
+        ) { Phases(standing = plant.phase, phases = it) }
+        // Beside the section rather than in it: a history that could not be read is no reason
+        // to withhold the change.
+        if (state.canChangePhase) {
+            TextButton(onClick = actions.onChangePhase, modifier = Modifier.padding(horizontal = 4.dp)) {
+                Text(stringResource(R.string.plants_phase_change))
+            }
+        }
     }
     item {
         Section(
@@ -636,37 +646,6 @@ private fun MasterData(plant: PlantDetail) {
     }
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
         facts.forEach { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
-    }
-}
-
-/** The phase it is in, and the ones it has been through. */
-@Composable
-private fun Phases(current: PlantPhase?, history: List<PlantPhase>) {
-    val context = LocalContext.current
-    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-        current?.let {
-            Text(
-                text = it.startedAt?.let { since ->
-                    stringResource(
-                        R.string.plants_phase_current_since,
-                        it.name,
-                        since.asLocalDate(context),
-                    )
-                } ?: it.name,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        history.forEach { phase ->
-            Text(
-                text = listOfNotNull(
-                    phase.name,
-                    phase.startedAt?.asLocalDate(context),
-                    phase.endedAt?.asLocalDate(context),
-                ).joinToString(SEPARATOR),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }
 
@@ -1606,7 +1585,7 @@ private val HEADER_IMAGE_HEIGHT = 200.dp
  * instant to convert, so it is read as the calendar day it already is. Anything this build
  * cannot parse falls back to the caller, which keeps the ISO date rather than showing nothing.
  */
-private fun String.asLocalCalendarDay(): LocalDate? =
+internal fun String.asLocalCalendarDay(): LocalDate? =
     runCatching { OffsetDateTime.parse(this).atZoneSameInstant(ZoneId.systemDefault()).toLocalDate() }
         .recoverCatching { LocalDate.parse(take(ISO_DATE_LENGTH)) }
         .getOrNull()
@@ -1623,7 +1602,7 @@ private fun String.asLocalCalendarDay(): LocalDate? =
  * taken into account. A value this build cannot parse falls back to its first ten characters —
  * the ISO date, readable — rather than to nothing.
  */
-private fun String.asLocalDate(context: Context): String {
+internal fun String.asLocalDate(context: Context): String {
     val date = asLocalCalendarDay() ?: return take(ISO_DATE_LENGTH)
     val millis = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
     return DateUtils.formatDateTime(
@@ -1639,6 +1618,13 @@ private const val TAG_SEPARATOR = ", "
 /** `2026-08-16T09:31:00Z` — the date is what a diary row needs; the clock time is noise. */
 private const val ISO_DATE_LENGTH = 10
 
+/** What the page opens on top of itself. */
+private class PageDialogs(
+    /** The diary editor — empty for a new entry, on the entry it is handed. */
+    val onCompose: (DiaryEntry?) -> Unit,
+    val onChangePhase: () -> Unit,
+)
+
 /** The page's callbacks, bundled — see [PlantListActions] for why. */
 data class PlantDetailActions(
     val onWater: () -> Unit,
@@ -1649,6 +1635,7 @@ data class PlantDetailActions(
     val onRetrySection: (PlantSection) -> Unit,
     /** Appends the next page of older entries. */
     val onLoadOlderDiary: () -> Unit,
+    val onChangePhase: () -> Unit,
     /** What each entry's own menu offers. */
     val diaryRow: DiaryRowActions,
 )

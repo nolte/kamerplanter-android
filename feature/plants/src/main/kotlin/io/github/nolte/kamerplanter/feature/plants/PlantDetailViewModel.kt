@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.nolte.kamerplanter.core.camera.JpegDownscale
 import io.github.nolte.kamerplanter.core.connection.ConnectionStore
+import io.github.nolte.kamerplanter.core.connection.TenantRole
 import io.github.nolte.kamerplanter.core.network.ActionOutcome
 import io.github.nolte.kamerplanter.core.network.AuthenticatedImageClient
 import io.github.nolte.kamerplanter.core.network.CareAction
@@ -24,7 +25,7 @@ import io.github.nolte.kamerplanter.core.network.PlantActionsClient
 import io.github.nolte.kamerplanter.core.network.PlantDataChanges
 import io.github.nolte.kamerplanter.core.network.PlantDetail
 import io.github.nolte.kamerplanter.core.network.PlantPageClient
-import io.github.nolte.kamerplanter.core.network.PlantPhase
+import io.github.nolte.kamerplanter.core.network.PlantPhases
 import io.github.nolte.kamerplanter.core.network.PlantPhoto
 import io.github.nolte.kamerplanter.core.network.SectionOutcome
 import io.github.nolte.kamerplanter.feature.microscope.MicroscopeCamera
@@ -71,7 +72,7 @@ data class PlantDetailUiState(
     val header: SectionState<PlantDetail> = SectionState.Loading,
     val care: SectionState<List<CareAction>> = SectionState.Loading,
     val photos: SectionState<List<PlantPhoto>> = SectionState.Loading,
-    val phases: SectionState<List<PlantPhase>> = SectionState.Loading,
+    val phases: SectionState<PlantPhases> = SectionState.Loading,
     val diary: SectionState<List<DiaryEntry>> = SectionState.Loading,
     /** Whether the instance holds entries older than the ones loaded. */
     val diaryHasMore: Boolean = false,
@@ -109,10 +110,15 @@ data class PlantDetailUiState(
      * connection says otherwise, which is also what an unknown role gets.
      */
     val diaryPermissions: DiaryPermissions = diaryPermissionsFor(null),
+    /** Whether this reader's role may change a phase; an unknown role is offered it. */
+    val mayChangePhase: Boolean = true,
 ) {
 
     /** The plant, once it is known. */
     val plant: PlantDetail? get() = header.valueOrNull
+
+    /** A plant that has left the garden keeps the phase it left in. */
+    val canChangePhase: Boolean get() = mayChangePhase && plant != null && plant?.removal == null
 
     /** The photo the plant is recognised by, where it has one. */
     val cover: PlantPhoto? get() = photos.valueOrNull?.firstOrNull { it.isCover }
@@ -224,25 +230,34 @@ class PlantDetailViewModel @Inject constructor(
         // role changes, and a page left open across it must not keep the old one's buttons.
         viewModelScope.launch {
             connections.connection.collect { connection ->
-                _state.update { it.copy(diaryPermissions = diaryPermissionsFor(connection?.tenantRole)) }
+                val role = connection?.tenantRole
+                _state.update {
+                    it.copy(
+                        diaryPermissions = diaryPermissionsFor(role),
+                        mayChangePhase = role != TenantRole.VIEWER,
+                    )
+                }
             }
         }
         // What a write elsewhere changed, this page has to show. Only the sections a write can
         // touch are reloaded: a pest check adds to the checks and the care state, and keeping
-        // its frame with the plant adds to the photos (F-3). The master data is the same as it
-        // was, and re-fetching it would blank half the page for news about the other half.
+        // its frame with the plant adds to the photos (F-3). A phase change moves the plant
+        // and its history; those two stay on screen until the answer is in, because the plant
+        // is what the whole page hangs off and blanking it would take the page down.
         viewModelScope.launch {
             changes.changes.collect {
                 reload(PlantSection.PEST_CHECKS)
                 reload(PlantSection.CARE)
                 reload(PlantSection.PHOTOS)
+                reload(PlantSection.HEADER, keepsShown = true)
+                reload(PlantSection.PHASES, keepsShown = true)
             }
         }
     }
 
     /** Loads every section. Each lands on its own, so the page fills in as answers arrive. */
     fun load() {
-        PlantSection.entries.forEach(::reload)
+        PlantSection.entries.forEach { reload(it) }
         // Not a section: nothing is rendered for it, and it decides only whether one button
         // exists. A failure here hides the button, which is what an unavailable feature means.
         viewModelScope.launch {
@@ -252,15 +267,17 @@ class PlantDetailViewModel @Inject constructor(
     }
 
     /** Loads one section again, from the button that section shows when it failed. */
-    fun reload(section: PlantSection) {
+    fun reload(section: PlantSection) = reload(section, keepsShown = false)
+
+    private fun reload(section: PlantSection, keepsShown: Boolean) {
         work[section]?.cancel()
         work[section] = viewModelScope.launch {
-            _state.update { it.withSection(section, SectionState.Loading) }
+            if (!keepsShown) _state.update { it.withSection(section, SectionState.Loading) }
             when (section) {
-                PlantSection.HEADER -> load(section) { sources.page.plant(plantKey) }
+                PlantSection.HEADER -> load(section, keepsShown) { sources.page.plant(plantKey) }
                 PlantSection.CARE -> load(section) { sources.page.care(plantKey) }
                 PlantSection.PHOTOS -> load(section) { sources.page.photos(plantKey) }
-                PlantSection.PHASES -> load(section) { sources.page.phaseHistory(plantKey) }
+                PlantSection.PHASES -> load(section) { sources.page.phases(plantKey) }
                 PlantSection.DIARY -> loadDiary()
                 PlantSection.PEST_CHECKS -> loadPestChecks()
             }
@@ -276,6 +293,7 @@ class PlantDetailViewModel @Inject constructor(
      */
     private suspend fun <T : Any> load(
         section: PlantSection,
+        keepsShown: Boolean = false,
         block: suspend () -> SectionOutcome<T>,
     ) {
         when (val outcome = block()) {
@@ -289,13 +307,19 @@ class PlantDetailViewModel @Inject constructor(
                 // Only the plant itself being gone means the page is: a 404 from the phase
                 // endpoint is an instance that does not keep phase history, not a missing
                 // plant, and taking the page down for it would be a lie about the plant.
-                if (section == PlantSection.HEADER) {
-                    _state.update { it.copy(isGone = true) }
-                } else {
-                    _state.update { it.withSection(section, SectionState.Loaded(emptyList<Any>())) }
+                when (section) {
+                    PlantSection.HEADER -> _state.update { it.copy(isGone = true) }
+                    PlantSection.PHASES ->
+                        _state.update { it.withSection(section, SectionState.Loaded(PlantPhases())) }
+                    else -> _state.update { it.withSection(section, SectionState.Loaded(emptyList<Any>())) }
                 }
             is SectionOutcome.Unavailable ->
-                _state.update { it.withSection(section, SectionState.Failed(outcome.reason)) }
+                _state.update {
+                    // A plant already on screen outlives a refresh that did not come through.
+                    // One still loading does not: the refresh replaced the load it waited for.
+                    val isShown = section == PlantSection.HEADER && it.plant != null
+                    if (keepsShown && isShown) it else it.withSection(section, SectionState.Failed(outcome.reason))
+                }
         }
     }
 
@@ -480,7 +504,7 @@ private fun PlantDetailUiState.withSection(
     PlantSection.HEADER -> copy(header = state as SectionState<PlantDetail>)
     PlantSection.CARE -> copy(care = state as SectionState<List<CareAction>>)
     PlantSection.PHOTOS -> copy(photos = state as SectionState<List<PlantPhoto>>)
-    PlantSection.PHASES -> copy(phases = state as SectionState<List<PlantPhase>>)
+    PlantSection.PHASES -> copy(phases = state as SectionState<PlantPhases>)
     PlantSection.DIARY -> copy(diary = state as SectionState<List<DiaryEntry>>)
     PlantSection.PEST_CHECKS -> copy(pestChecks = state as SectionState<List<Detection>>)
 }
