@@ -16,11 +16,13 @@ import io.github.nolte.kamerplanter.core.network.NetworkPestDetectionClient
 import io.github.nolte.kamerplanter.core.network.NetworkPlantActionsClient
 import io.github.nolte.kamerplanter.core.network.NetworkPlantCaptureClient
 import io.github.nolte.kamerplanter.core.network.NetworkPlantPageClient
+import io.github.nolte.kamerplanter.core.network.NetworkPlantPhasesClient
 import io.github.nolte.kamerplanter.core.network.NetworkPlantsClient
 import io.github.nolte.kamerplanter.core.network.PestDetectionClient
 import io.github.nolte.kamerplanter.core.network.PlantActionsClient
 import io.github.nolte.kamerplanter.core.network.PlantCaptureClient
 import io.github.nolte.kamerplanter.core.network.PlantPageClient
+import io.github.nolte.kamerplanter.core.network.PlantPhasesClient
 import io.github.nolte.kamerplanter.core.network.PlantsClient
 import javax.inject.Singleton
 
@@ -53,6 +55,11 @@ internal interface ConnectionClientModule {
     @Binds
     @Singleton
     fun bindPlantPageClient(impl: NetworkPlantPageClient): PlantPageClient
+
+    /** Moves a plant through its phases (R-12). */
+    @Binds
+    @Singleton
+    fun bindPlantPhasesClient(impl: NetworkPlantPhasesClient): PlantPhasesClient
 
     @Binds
     @Singleton

@@ -278,4 +278,86 @@
         <item quantity="one">%1$d plant likely needs water</item>
         <item quantity="other">%1$d plants likely need water</item>
     </plurals>
+
+    <!-- Changing a plant's phase (R-12). -->
+    <!-- How long the plant has been, or was, in a phase. -->
+    <plurals name="plants_phase_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <!-- %1$s is a phase name. -->
+    <string name="plants_phase_next">Next: %1$s</string>
+    <!-- %1$s is a date, in the three lines about the harvest. -->
+    <string name="plants_phase_harvest_expected">Harvest expected from %1$s</string>
+    <string name="plants_phase_harvest_open">Ready to harvest since %1$s</string>
+    <string name="plants_phase_harvest_due">Harvest was expected from %1$s; the phase change is due</string>
+    <!-- A planting run entered this phase and took it back. -->
+    <string name="plants_phase_undone">Undone</string>
+    <!-- How the phase came about, or for a past one how it ended; part of a line, hence lower case. -->
+    <string name="plants_phase_reason_manual">changed by hand</string>
+    <string name="plants_phase_reason_correction">corrected</string>
+    <string name="plants_phase_reason_auto">changed automatically</string>
+    <string name="plants_phase_reason_initial">recorded</string>
+    <string name="plants_phase_reason_run">changed with the planting run</string>
+    <string name="plants_phase_reason_detached">detached from the planting run</string>
+    <string name="plants_phase_reason_pup">taken as an offset</string>
+    <string name="plants_phase_change">Change phase</string>
+    <string name="plants_phase_change_done">Phase changed</string>
+    <string name="plants_phase_target">Move to</string>
+    <string name="plants_phase_targets_loading">Loading the possible phases…</string>
+    <string name="plants_phase_targets_failed">The possible phases could not be loaded. Without them no change is possible.</string>
+    <string name="plants_phase_targets_empty">No other phases are set up for this plant. Create a phase sequence for its species in the web interface first.</string>
+    <string name="plants_phase_bolting">Bolting (premature)</string>
+    <string name="plants_phase_bolting_hint">This ends the harvest window: no further phase change leads out of this phase.</string>
+    <string name="plants_phase_off_path">The plant has bolted and its harvest window is over. No further phase change leads out of this phase. You can end the plant in the web interface.</string>
+    <string name="plants_phase_reason_hint">Reason (optional)</string>
+    <string name="plants_phase_correct">Correct a wrong entry</string>
+    <string name="plants_phase_correct_hint">Also allows going back to an earlier phase, for a plant that was recorded in the wrong one.</string>
+    <string name="plants_phase_confirm">Change</string>
+    <string name="plants_phase_confirm_correction">Correct</string>
+    <string name="plants_phase_changing">Changing…</string>
+    <string name="plants_phase_run_owned">The plant belongs to an active planting run and changes phase with it. Change the phase in the run, or detach the plant first.</string>
+    <string name="plants_phase_open_run">Open run in browser</string>
+    <string name="plants_phase_conflict">The plant was changed in the meantime. Please choose again.</string>
+    <string name="plants_phase_unanswered">No answer came back, so it is unclear whether the phase was changed. Check the state shown before you try again.</string>
+    <!-- The phase names of the instance's catalogue, worded as its web interface words them. -->
+    <string name="phase_name_germination">Germination</string>
+    <string name="phase_name_seedling">Seedling</string>
+    <string name="phase_name_vegetative">Vegetative</string>
+    <string name="phase_name_flowering">Flowering</string>
+    <string name="phase_name_bolting">Bolting</string>
+    <string name="phase_name_flushing">Flushing</string>
+    <string name="phase_name_dormancy">Dormancy</string>
+    <string name="phase_name_ripening">Ripening</string>
+    <string name="phase_name_harvest">Harvest</string>
+    <string name="phase_name_juvenile">Juvenile</string>
+    <string name="phase_name_climbing">Climbing</string>
+    <string name="phase_name_mature">Mature</string>
+    <string name="phase_name_establishment">Establishment</string>
+    <string name="phase_name_pup_establishment">Pup Establishment</string>
+    <string name="phase_name_pre_bloom">Pre-Bloom</string>
+    <string name="phase_name_senescence">Senescence</string>
+    <string name="phase_name_recovery">Recovery</string>
+    <string name="phase_name_sprouting">Sprouting</string>
+    <string name="phase_name_hardening_off">Hardening Off</string>
+    <string name="phase_name_budding">Budding</string>
+    <string name="phase_name_corm_ripening">Corm Ripening</string>
+    <string name="phase_name_tuber_formation">Tuber Formation</string>
+    <string name="phase_name_drying">Drying</string>
+    <string name="phase_name_curing">Curing</string>
+    <string name="phase_name_cloning">Cloning</string>
+    <string name="phase_name_fruiting">Fruiting</string>
+    <string name="phase_name_active_growth">Active Growth</string>
+    <string name="phase_name_maintenance">Maintenance Growth</string>
+    <string name="phase_name_winter_rest">Winter Rest</string>
+    <string name="phase_name_summer_rest">Summer Rest</string>
+    <string name="phase_name_winter_hull_change">Hull Change</string>
+    <string name="phase_name_short_day_induction">Short-Day Induction</string>
+    <string name="phase_name_bract_coloring">Bract Coloring</string>
+    <string name="phase_name_young_palm">Young Palm</string>
+    <string name="phase_name_shaft_growth">Shaft Growth</string>
+    <string name="phase_name_leaf_phase">Frond Phase</string>
+    <string name="phase_name_rest_phase">Rest Phase</string>
+    <string name="phase_name_sprout_formation">Sprout Formation</string>
+    <string name="phase_name_dry_storage">Dry Storage</string>
 </resources>

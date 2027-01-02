@@ -80,6 +80,14 @@ reads and leaves the existing views as they are. As with R-9 and R-11, the item 
 `proposed` and its features stay `draft` without a sprint.
 -->
 
+<!--
+Recorded operator deviation, 2027-01-02, from the same stabilisation gate, for R-12 only. The
+operator started the implementation plan of that day, which proposed building the phase part of
+R-12 ahead of stabilisation. As with R-9, R-11 and R-13, the item stays `proposed` and its
+features stay `draft` without a sprint. R-12 also stays `coarse`: its phase part has
+requirements, its other two parts do not.
+-->
+
 ### R-1 — Connect the app to a self-hosted kamerplanter instance
 
 ```yaml
@@ -328,6 +336,11 @@ status: proposed
 
 The detail screen stops being read-only for master data: the user moves a plant to its next
 growth phase, corrects its details, or removes it. Sits on the surface R-5 delivers.
+
+The phase part is described in [`requirements/phase-change.md`](requirements/phase-change.md)
+and decomposed into [`features/change-a-plants-phase.md`](features/change-a-plants-phase.md)
+(F-24) and [`features/correct-the-phase-history.md`](features/correct-the-phase-history.md)
+(F-25). Details and removal have no requirements yet.
 
 ### R-13 — See what is coming up in a calendar
 
