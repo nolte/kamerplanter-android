@@ -198,6 +198,7 @@ class NetworkPlantPageClient @Inject constructor(
                 durationDays = fields.intOrNull("actual_duration_days"),
                 reason = fields.textOrNull("transition_reason"),
                 isUndone = fields.textOrNull("undone_at") != null,
+                key = fields.textOrNull("key"),
             )
         }
 

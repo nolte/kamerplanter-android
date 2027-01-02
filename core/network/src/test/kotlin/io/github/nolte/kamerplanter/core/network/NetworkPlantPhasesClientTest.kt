@@ -18,6 +18,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
 
 /**
  * Which phases a plant is offered, and how a change is sent and refused.
@@ -49,6 +50,8 @@ class NetworkPlantPhasesClientTest {
                 synchronized(requests) { requests += request }
                 val path = request.path.orEmpty().substringBefore('?')
                 if (isAnswerLost) return MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+                // A 204 carries no body, and OkHttp refuses one that does.
+                if (statuses[path] == 204) return MockResponse().setResponseCode(204)
                 return MockResponse()
                     .setResponseCode(statuses[path] ?: 200)
                     .setHeader("Content-Type", "application/json")
@@ -203,6 +206,46 @@ class NetworkPlantPhasesClientTest {
             """{"target_phase_key":"e3","reason":"done growing","force":false}""",
             request.body.readUtf8(),
         )
+    }
+
+    @Test
+    fun `only the date that changed is sent`() = runTest {
+        val entry = "/api/v1/plant-instances/p1/phases/history/h1"
+
+        client().updateDates("p1", "h1", startedAt = Instant.parse("2026-12-01T07:30:00Z"), endedAt = null)
+        client().updateDates("p1", "h1", startedAt = null, endedAt = Instant.parse("2026-12-09T07:30:00Z"))
+
+        assertEquals(listOf("PATCH $entry", "PATCH $entry"), requests.map { "${it.method} ${it.path}" })
+        assertEquals(listOf("demo", "demo"), requests.map { it.getHeader("X-Active-Tenant") })
+        assertEquals(
+            listOf("""{"entered_at":"2026-12-01T07:30:00Z"}""", """{"exited_at":"2026-12-09T07:30:00Z"}"""),
+            requests.map { it.body.readUtf8() },
+        )
+    }
+
+    /** The one refusal of these routes that is not in the instance's own error shape. */
+    @Test
+    fun `dates in the wrong order come back in the instance's words`() = runTest {
+        val entry = "/api/v1/plant-instances/p1/phases/history/h1"
+        statuses[entry] = 422
+        responses[entry] = """{"detail":"entered_at must be before exited_at"}"""
+
+        assertEquals(
+            PhaseChangeOutcome.Failed("entered_at must be before exited_at"),
+            client().updateDates("p1", "h1", Instant.EPOCH, null),
+        )
+    }
+
+    @Test
+    fun `an entry is deleted in the connected tenant, and one already gone is a conflict`() = runTest {
+        val entry = "/api/v1/plant-instances/p1/phases/history/h1"
+        statuses[entry] = 204
+        assertEquals(PhaseChangeOutcome.Done, client().deleteEntry("p1", "h1"))
+        assertEquals("DELETE", requests.single().method)
+        assertEquals("demo", requests.single().getHeader("X-Active-Tenant"))
+
+        statuses[entry] = 404
+        assertTrue(client().deleteEntry("p1", "h1") is PhaseChangeOutcome.Conflict)
     }
 
     @Test

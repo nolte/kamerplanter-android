@@ -470,12 +470,24 @@ class PlantDetailViewModelTest {
     }
 
     @Test
+    fun `only a lead is offered deleting from the history`() = runTest(dispatcher) {
+        listOf(TenantRole.VIEWER to false, TenantRole.GROWER to false, TenantRole.LEAD to true, null to true)
+            .forEach { (role, isOffered) ->
+                val model = viewModel(FakeConnectionStore(connectedAs(role)))
+                advanceUntilIdle()
+
+                assertEquals("$role", isOffered, model.state.value.canDeletePhase)
+            }
+    }
+
+    @Test
     fun `a plant that has left the garden keeps its phase`() = runTest(dispatcher) {
         page.plant = SectionOutcome.Loaded(PLANT.copy(removal = PlantRemoval("2026-07-30", "died", null)))
         val model = viewModel()
         advanceUntilIdle()
 
         assertFalse(model.state.value.canChangePhase)
+        assertFalse(model.state.value.canDeletePhase)
     }
 
     /**

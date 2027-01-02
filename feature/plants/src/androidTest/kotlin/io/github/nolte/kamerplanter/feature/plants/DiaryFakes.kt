@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.time.Instant
 
 /**
  * Stand-ins for what a plant's page talks to.
@@ -88,13 +89,30 @@ internal class FakePhasesClient(
         changed += "$targetKey, $reason, $isCorrection"
         return outcome
     }
+
+    override suspend fun updateDates(
+        plantKey: String,
+        entryKey: String,
+        startedAt: Instant?,
+        endedAt: Instant?,
+    ): PhaseChangeOutcome {
+        changed += "dates $entryKey, $startedAt, $endedAt"
+        return outcome
+    }
+
+    override suspend fun deleteEntry(plantKey: String, entryKey: String): PhaseChangeOutcome {
+        changed += "delete $entryKey"
+        return outcome
+    }
 }
 
-internal fun phaseChangeModel(client: PlantPhasesClient = FakePhasesClient()) = PhaseChangeViewModel(
-    phases = client,
-    changes = PlantDataChanges(),
-    savedState = SavedStateHandle(mapOf(PlantDetailViewModel.PLANT_KEY_ARG to "p1")),
-)
+internal fun phaseDialogs(client: PlantPhasesClient = FakePhasesClient()): PhaseDialogs {
+    val plant = SavedStateHandle(mapOf(PlantDetailViewModel.PLANT_KEY_ARG to "p1"))
+    return PhaseDialogs(
+        change = PhaseChangeViewModel(client, PlantDataChanges(), plant),
+        history = PhaseHistoryViewModel(client, PlantDataChanges(), plant),
+    )
+}
 
 /**
  * Brings what carries [text] on screen, waiting for the page to have loaded it.
@@ -102,9 +120,9 @@ internal fun phaseChangeModel(client: PlantPhasesClient = FakePhasesClient()) = 
  * The page is a lazy list: what lies further down is not merely off screen but does not exist
  * until the list is scrolled there, so `performScrollTo` finds nothing to scroll to.
  */
-internal fun ComposeContentTestRule.scrollPageTo(text: String) {
+internal fun ComposeContentTestRule.scrollPageTo(text: String, substring: Boolean = false) {
     waitUntil(timeoutMillis = PAGE_TIMEOUT_MILLIS) {
-        runCatching { onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text)) }.isSuccess
+        runCatching { onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text, substring)) }.isSuccess
     }
 }
 

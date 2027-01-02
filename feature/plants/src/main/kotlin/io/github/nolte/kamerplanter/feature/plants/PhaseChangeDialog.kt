@@ -224,7 +224,7 @@ private fun CorrectionSwitch(state: PhaseChangeState, onCorrection: (Boolean) ->
 
 /** Why the change did not go through, and the way on where there is one. */
 @Composable
-private fun Refusal(refusal: PhaseChangeOutcome) {
+internal fun Refusal(refusal: PhaseChangeOutcome) {
     val message = when (refusal) {
         PhaseChangeOutcome.Done -> return
         PhaseChangeOutcome.Unauthorized -> stringResource(R.string.plants_rejected_body)
@@ -236,12 +236,7 @@ private fun Refusal(refusal: PhaseChangeOutcome) {
     }
     val browser = LocalUriHandler.current
     Column {
-        Text(
-            text = message,
-            color = MaterialTheme.colorScheme.error,
-            // It appears above the button that was just pressed, where a screen reader is not.
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
+        RefusalText(message)
         (refusal as? PhaseChangeOutcome.RunOwned)?.runUrl?.let { url ->
             // A phone without a browser throws here, and there is nothing else to offer it.
             TextButton(onClick = { runCatching { browser.openUri(url) } }) {
@@ -249,4 +244,14 @@ private fun Refusal(refusal: PhaseChangeOutcome) {
             }
         }
     }
+}
+
+@Composable
+internal fun RefusalText(message: String) {
+    Text(
+        text = message,
+        color = MaterialTheme.colorScheme.error,
+        // It appears above the button that was just pressed, where a screen reader is not.
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }

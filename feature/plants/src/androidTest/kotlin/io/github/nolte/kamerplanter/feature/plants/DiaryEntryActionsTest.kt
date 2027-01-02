@@ -94,7 +94,7 @@ class DiaryEntryActionsTest {
                 onBack = {},
                 onDetectPests = {},
                 viewModel = model,
-                phaseChange = phaseChangeModel(),
+                phases = phaseDialogs(),
             )
         }
 

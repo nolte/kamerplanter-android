@@ -5,7 +5,6 @@ import io.github.nolte.kamerplanter.core.network.PhaseChangeOutcome
 import io.github.nolte.kamerplanter.core.network.PhaseTarget
 import io.github.nolte.kamerplanter.core.network.PhaseTargets
 import io.github.nolte.kamerplanter.core.network.PlantDataChanges
-import io.github.nolte.kamerplanter.core.network.PlantPhasesClient
 import io.github.nolte.kamerplanter.core.network.SectionOutcome
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +29,9 @@ import org.junit.Test
 class PhaseChangeViewModelTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
-    private val client = FakeClient()
+    private val client = FakePhasesClient().apply {
+        targets = SectionOutcome.Loaded(PhaseTargets(path = listOf(FLOWERING, HARVEST)))
+    }
     private val changes = PlantDataChanges()
     private val saved = SavedStateHandle(mapOf(PlantDetailViewModel.PLANT_KEY_ARG to "p1"))
     private var announced = 0
@@ -217,25 +218,3 @@ class PhaseChangeViewModelTest {
 
 private val FLOWERING = PhaseTarget("e3", "flowering", "Flowering", "Blüte", typicalDays = 60)
 private val HARVEST = PhaseTarget("e4", "harvest", "Harvest", "Ernte", typicalDays = 7)
-
-private class FakeClient : PlantPhasesClient {
-
-    var targets: SectionOutcome<PhaseTargets> =
-        SectionOutcome.Loaded(PhaseTargets(path = listOf(FLOWERING, HARVEST)))
-    var outcome: PhaseChangeOutcome = PhaseChangeOutcome.Done
-    var gate: CompletableDeferred<Unit>? = null
-    val asked = mutableListOf<String>()
-
-    override suspend fun targets(plantKey: String): SectionOutcome<PhaseTargets> = targets
-
-    override suspend fun change(
-        plantKey: String,
-        targetKey: String,
-        reason: String,
-        isCorrection: Boolean,
-    ): PhaseChangeOutcome {
-        asked += "$plantKey, $targetKey, $reason, $isCorrection"
-        gate?.await()
-        return outcome
-    }
-}

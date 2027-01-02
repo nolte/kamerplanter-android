@@ -1,5 +1,7 @@
 package io.github.nolte.kamerplanter.core.network
 
+import java.time.Instant
+
 /** What a plant's page shows about its phases: where it stands, and how it got there. */
 data class PlantPhases(
     /** `null` where the instance has nothing to say about it, or could not. */
@@ -45,7 +47,7 @@ data class PhaseTargets(
     val isOffPath: Boolean = false,
 )
 
-/** How a phase change came out. */
+/** How a write to a plant's phases came out. */
 sealed interface PhaseChangeOutcome {
 
     data object Done : PhaseChangeOutcome
@@ -72,7 +74,7 @@ sealed interface PhaseChangeOutcome {
     data class Failed(val reason: String) : PhaseChangeOutcome
 }
 
-/** Moves a plant through its phases. */
+/** Moves a plant through its phases, and keeps the record of it right. */
 interface PlantPhasesClient {
 
     /** What the plant can be moved to, from its species' phase sequence. */
@@ -90,4 +92,15 @@ interface PlantPhasesClient {
         reason: String,
         isCorrection: Boolean,
     ): PhaseChangeOutcome
+
+    /** Puts an entry's dates right; `null` leaves that date as it is. */
+    suspend fun updateDates(
+        plantKey: String,
+        entryKey: String,
+        startedAt: Instant?,
+        endedAt: Instant?,
+    ): PhaseChangeOutcome
+
+    /** Removes an entry. Removing the running one puts the plant back into the one before. */
+    suspend fun deleteEntry(plantKey: String, entryKey: String): PhaseChangeOutcome
 }

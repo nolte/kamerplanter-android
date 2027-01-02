@@ -112,6 +112,8 @@ data class PlantDetailUiState(
     val diaryPermissions: DiaryPermissions = diaryPermissionsFor(null),
     /** Whether this reader's role may change a phase; an unknown role is offered it. */
     val mayChangePhase: Boolean = true,
+    /** The instance keeps deleting from the phase history to leads. */
+    val mayDeletePhase: Boolean = true,
 ) {
 
     /** The plant, once it is known. */
@@ -119,6 +121,8 @@ data class PlantDetailUiState(
 
     /** A plant that has left the garden keeps the phase it left in. */
     val canChangePhase: Boolean get() = mayChangePhase && plant != null && plant?.removal == null
+
+    val canDeletePhase: Boolean get() = mayDeletePhase && canChangePhase
 
     /** The photo the plant is recognised by, where it has one. */
     val cover: PlantPhoto? get() = photos.valueOrNull?.firstOrNull { it.isCover }
@@ -235,6 +239,7 @@ class PlantDetailViewModel @Inject constructor(
                     it.copy(
                         diaryPermissions = diaryPermissionsFor(role),
                         mayChangePhase = role != TenantRole.VIEWER,
+                        mayDeletePhase = role == TenantRole.LEAD || role == null,
                     )
                 }
             }
